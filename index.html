@@ -275,7 +275,7 @@
   #report .r-tile .v { font-size: 16pt; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
   #report .r-tile .s { font-size: 7.5pt; color: #666666; }
   #report .r-row { display: flex; gap: 18px; align-items: flex-start; break-inside: avoid; }
-  #report .r-court { flex: 0 0 53%; }
+  #report .r-court { flex: 0 0 47%; }
   #report .r-court svg { display: block; width: 100%; height: auto; }
   #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 7.5pt; color: #666666; margin-top: 4px; }
   #report .r-cap { font-size: 7.5pt; color: #666666; margin-top: 3px; }
@@ -309,12 +309,6 @@
   }
   #report * + h2.r-sec { margin-top: 16px; }
   #report h2.r-sec span { font-size: 9pt; font-weight: 400; color: #666666; margin-left: 6px; }
-  #report .r-plan { margin-top: 12px; padding: 8px 12px 6px; border: 1px solid #e0e0e0; border-left: 4px solid #191919; border-radius: 6px; break-inside: avoid; }
-  #report .r-plan h3 { margin-top: 0; color: #191919; }
-  #report .r-plan ol { margin: 0 0 4px; padding-left: 18px; }
-  #report .r-plan ol li { margin-bottom: 5px; }
-  #report .r-people { border-top: 1px solid #e7e7e7; padding-top: 5px; margin-top: 4px; list-style: none; padding-left: 0; }
-  #report .r-people li { margin-bottom: 3px; }
   #report .r-two { display: flex; gap: 18px; align-items: flex-start; }
   #report .r-two > div:first-child { flex: 0 0 46%; }
   #report .r-two > div:last-child { flex: 1; min-width: 0; }
@@ -330,11 +324,28 @@
   #report .r-player .pr { font-size: 8.5pt; color: #666666; margin-top: 1px; }
   #report .r-player h4 { font-size: 7.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 6px 0 2px; }
   #report .r-player li { margin-bottom: 2px; }
-  #report ul.keys { list-style: none; padding-left: 0; }
-  #report ul.keys li { padding-left: 12px; position: relative; }
-  #report ul.keys li::before { content: "\25B8"; position: absolute; left: 0; color: #191919; }
   #report .r-rest { margin-top: 8px; font-size: 8.5pt; }
   #report .r-ways td:first-child { white-space: nowrap; }
+  #report .r-ways td, #report .r-ways th { padding-top: 4px; padding-bottom: 4px; }
+  #report .r-barcell { white-space: nowrap; }
+  #report .r-bar { display: inline-block; width: 52px; height: 7px; margin-right: 6px; border-radius: 3.5px; background: #ececec; vertical-align: 0; overflow: hidden; }
+  #report .r-bar i { display: block; height: 100%; background: #7a7a7a; border-radius: 3.5px; }
+  #report .r-top { margin-top: 14px; }
+  #report table.r-shooters td:first-child { white-space: nowrap; }
+  #report table.r-shooters td.r-types { font-size: 8.5pt; }
+  #report .r-half { display: flex; gap: 18px; align-items: flex-start; }
+  #report .r-half > section { flex: 1 1 0; min-width: 0; }
+  #report .r-half h3 { margin-top: 0; }
+  #report .r-trend { margin: 0 0 6px; }
+  #report table.r-gamest td { padding-top: 4px; padding-bottom: 4px; }
+  #report table.r-gamest th, #report table.r-gamest td:nth-child(-n+5) { white-space: nowrap; }
+  #report table.r-gamest td.r-notescell { font-size: 8pt; color: #444444; }
+  #report table.r-pt { width: auto; margin-top: 6px; font-size: 8.5pt; }
+  #report table.r-pt th, #report table.r-pt td { padding: 2px 7px; }
+  #report table.r-pt td.tl { color: #666666; font-size: 7.5pt; padding-left: 0; white-space: nowrap; }
+  #report table.r-pt .all { background: #f2f2f2; }
+  #report ul.r-ptend { margin-top: 6px; }
+  #report tr { break-inside: avoid; }
 </style>
 </head>
 <body class="viz-root">
@@ -569,14 +580,12 @@
   const LAST_N_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30];
 
   // Scouting report (PDF) wording. Hot / good / poor use the BANDS above (40%+ hot, 35%+ good, under 30% poor).
-  // A % only turns into a bullet or a "how to defend" key when it rests on enough threes.
+  // A % only turns into a bullet when it rests on enough threes.
   const SCOUT = {
     minTeam: 8,      // team: threes of one kind (a shot type or a zone) needed before calling it out
     minPlayer: 5,    // player: the same, for one player
-    playerMin: 5,    // threes a player needs before being called "must guard"
     habit: 25,       // a shot type counts toward a player's role when it's at least this % of their threes
     lean: 60,        // "favors the left/right side" when at least this % of wing + corner threes are on one side
-    keys: 3,         // most "how to defend" keys for the team and for each player (scouting reports stick to about 3)
   };
 
   // ======================================================================
@@ -1725,7 +1734,6 @@
 
   // ---------- Scouting analysis: the rules that turn the numbers into bullet points ----------
   const p100 = t => (t.a ? t.m / t.a * 100 : 0);
-  const isGood = t => p100(t) >= BANDS[2];
   const isPoor = t => p100(t) < BANDS[1];
   const fmt = t => `${pct(t)} (${t.m}/${t.a})`;
   const pps = t => (t.a ? (t.m * 3 / t.a).toFixed(2) : '—');   // points per three attempted
@@ -1754,9 +1762,6 @@
     P.corner = by(s => ZONE[s.zone].group === 'corner');
     P.atb = by(s => ZONE[s.zone].group === 'atb');
     P.screen = by(s => s.types.includes('screen'));
-    P.open = by(s => s.def === DEFENSE[0].id);
-    P.cont = by(s => s.def === DEFENSE[1].id);
-    P.tagged = P.open.a + P.cont.a;
     return P;
   }
   const way = (P, id) => P.way[id] || NONE;
@@ -1773,8 +1778,6 @@
     if (100 - lp >= SCOUT.lean) return { side: 'right', pct: 100 - lp };
     return null;
   }
-  // Keeps the highest-scoring keys (scores roughly = made threes the key is about, so the biggest problems come first).
-  function topKeys(list) { return list.sort((p, q) => q.score - p.score).slice(0, SCOUT.keys).map(k => k.html); }
 
   function heatBullets(P, min) {
     if (!P.a) return [];
@@ -1836,8 +1839,6 @@
       const who = topTakers(P.shots.filter(s => s.types.includes('pop')));
       out.push(`<b>Pick & pop:</b> ${share(pop.a, P.a)} of threes, ${fmt(pop)}${who ? `. Who pops: ${who}` : ''}.`);
     }
-    if (P.tagged) out.push(`<b>Open vs contested:</b> ${share(P.open.a, P.tagged)} of tagged threes were open. ` +
-      `Open ${P.open.a ? fmt(P.open) : '—'}, contested ${P.cont.a ? fmt(P.cont) : '—'}.`);
     const best = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a >= min).sort((p, q) => p100(q) - p100(p))[0];
     if (best) out.push(`<b>Most dangerous look:</b> ${lower(best.w.name)} threes, ${pps(best)} points per shot (${fmt(best)}).`);
     const vol = SD.rows.slice().sort((p, q) => q.a - p.a).slice(0, 2);
@@ -1846,98 +1847,44 @@
     return out;
   }
 
-  // Team "how to defend" keys (the top SCOUT.keys), plus who to guard and who to help off.
-  function gamePlan(P, SD, min) {
-    const K = [], add = (score, html) => K.push({ score, html });
-    const sh = t => share(t.a, P.a);
-    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans');
-    if (off.a >= min) {
-      if (isGood(off)) add(off.m, `<b>Off-ball screens:</b> ${sh(off)} of their threes, ${fmt(off)}. Lock and trail shooters on pindowns and staggers; talk through every screen.`);
-      else if (isPoor(off)) add(0.5, `<b>Off-ball screens:</b> only ${fmt(off)}. OK to go under or shoot the gap instead of chasing.`);
-    }
-    if (on.a >= min) {
-      if (isGood(on)) add(on.m, `<b>Ball screens:</b> ${sh(on)} of their threes, ${fmt(on)}. Go over the screen with the big up at the level; no going under or deep drop on shooters.`);
-      else if (isPoor(on)) add(0.5, `<b>Ball screens:</b> pull-ups off ball screens only ${fmt(on)}. Going under or dropping is OK.`);
-    } else if (dr.a >= min) {
-      if (isGood(dr)) add(dr.m, `<b>Pull-ups:</b> ${fmt(dr)}. Pressure the ball handlers; no space off the dribble.`);
-      else if (isPoor(dr)) add(0.5, `<b>Pull-ups:</b> only ${fmt(dr)}. Can give ball handlers space and protect the drive.`);
-    }
-    const ho = way(P, 'dho');
-    if (ho.a >= min) {
-      if (isGood(ho)) add(ho.m, `<b>Handoffs (DHO):</b> ${sh(ho)} of their threes, ${fmt(ho)}. Go over the top of every handoff, never under; the passer's defender stays up to bump the catch, or switch it. Deny the handoff when you can.`);
-      else if (isPoor(ho)) add(0.5, `<b>Handoffs (DHO):</b> only ${fmt(ho)}. OK to go under the handoff and take away the drive.`);
-    }
-    const pop = way(P, 'pop');
-    if (pop.a >= min) {
-      const who = topTakers(P.shots.filter(s => s.types.includes('pop')));
-      if (isGood(pop)) add(pop.m, `<b>Pick & pop:</b> ${sh(pop)} of their threes, ${fmt(pop)}${who ? ` (${who})` : ''}. No deep drop against the popper; the screener's defender stays up and recovers out, or switch.`);
-      else if (isPoor(pop)) add(0.5, `<b>Pick & pop:</b> only ${fmt(pop)}. OK to drop and help on the ball handler.`);
-    }
-    const manyOpen = P.tagged >= min && P.open.a / P.tagged >= 0.65 && isGood(P.open);
-    const openNote = manyOpen ? ` ${share(P.open.a, P.tagged)} of their tagged threes were open, and they hit ${fmt(P.open)} of those.` : '';
-    if (cs.a >= min && isGood(cs)) {
-      add(cs.m, `<b>Closeouts:</b> catch & shoot ${fmt(cs)} on ${sh(cs)} of threes.${openNote} No rhythm catches: stay home on shooters, short help only, high hands on closeouts.`);
-    } else {
-      if (cs.a >= min && isPoor(cs)) add(0.5, `<b>Closeouts:</b> catch & shoot only ${fmt(cs)}. Can help and recover; close out under control.`);
-      if (manyOpen) add(P.open.m * 0.6, `<b>Stay home:</b>${openNote} Don't over-help off shooters.`);
-    }
-    if (tr.a >= 3 && tr.a / P.a >= 0.15) add(tr.m + 1, `<b>Transition:</b> ${sh(tr)} of threes come in transition (${fmt(tr)}). Sprint back and match up to shooters before the ball.`);
-    if (P.open.a >= min && P.cont.a >= min && p100(P.open) - p100(P.cont) >= 10)   // score: extra makes if contested shots went in at the open rate
-      add((p100(P.open) - p100(P.cont)) / 100 * P.cont.a, `<b>Contest everything:</b> ${fmt(P.open)} open vs ${fmt(P.cont)} contested.`);
-    zoneList(P).forEach(x => {
-      if (x.a >= min && x.a / P.a >= 0.15 && p100(x) >= BANDS[3])
-        add(x.m, x.z.group === 'corner'
-          ? `<b>Don't help off the ${lower(x.z.name)}:</b> ${fmt(x)} on ${sh(x)} of their threes.`
-          : `<b>Take away the ${lower(x.z.name)}:</b> ${fmt(x)} on ${sh(x)} of their threes. Deny catches there.`);
-    });
-    const people = [];
-    const good = SD.rows.filter(r => r.a >= SCOUT.playerMin && isGood(r)).sort((p, q) => q.m - p.m);
-    const must = good.filter(r => r.a / SD.nGames >= 2), sneaky = good.filter(r => r.a / SD.nGames < 2);
-    const help = SD.rows.filter(r => r.a >= 10 && isPoor(r));
-    const rare = SD.rows.filter(r => r.a / SD.nGames < 1);
-    if (must.length) people.push(`<b>Must guard:</b> ${must.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.`);
-    if (sneaky.length) people.push(`<b>Low volume, but makes them:</b> ${sneaky.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.`);
-    if (help.length) people.push(`<b>Can help off:</b> ${help.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.`);
-    if (rare.length) people.push(`<b>Rarely shoot threes</b> (under 1 a game): ${rare.map(r => `#${esc(r.j)}`).join(', ')}.`);
-    return { keys: topKeys(K), people };
-  }
+  const signedPts = d => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}`;
 
-  function gameBullets(games, pool) {
-    const avg = p100(tally(pool)), out = [];
+  // ---------- Game by game: one row per game ----------
+  function gameSection(games, pool) {
+    const avg = p100(tally(pool));
     const rows = games.map(g => { const shots = pool.filter(s => s.g === g.id); return { g, shots, ...tally(shots) }; });
     const played = rows.filter(x => x.a);
+    let trend = '';
     if (played.length >= 2) {
       const hi = played.reduce((b, x) => (p100(x) > p100(b) ? x : b)), lo = played.reduce((b, x) => (p100(x) < p100(b) ? x : b));
-      out.push(`<b>Trend:</b> ${played.map(x => pct(x)).join(' → ')}. Best: ${esc(hi.g.label)} ${fmt(hi)}. Worst: ${esc(lo.g.label)} ${fmt(lo)}.`);
+      trend = `<p class="r-trend"><b>Trend:</b> ${played.map(x => pct(x)).join(' → ')}. Best: ${esc(hi.g.label)} ${fmt(hi)}. Worst: ${esc(lo.g.label)} ${fmt(lo)}.</p>`;
     }
-    rows.forEach(x => {
-      if (!x.a) { out.push(`<b>${esc(x.g.label)}:</b> no threes logged.`); return; }
-      const bits = [];
-      const diff = p100(x) - avg;
-      bits.push(fmt(x) + (played.length >= 2 ? ` (${Math.abs(diff).toFixed(1)} pts ${diff >= 0 ? 'above' : 'below'} their ${avg.toFixed(1)}% average)` : ''));
+    const body = rows.map(x => {
+      if (!x.a) return `<tr><td class="tl"><b>${esc(x.g.label)}</b></td><td colspan="5" class="tl muted">No threes logged.</td></tr>`;
+      const G = profileOf(x.shots, 1);
       const byJ = new Map();
       x.shots.forEach(s => { if (!s.jersey) return; const t = byJ.get(s.jersey) || { j: s.jersey, m: 0, a: 0 }; t.a++; if (s.made) t.m++; byJ.set(s.jersey, t); });
       const lead = [...byJ.values()].sort((p, q) => q.m - p.m || q.a - p.a)[0];
-      if (lead && lead.m) bits.push(`${esc(playerLabel(lead.j))} led with ${lead.m}/${lead.a}`);
-      const G = profileOf(x.shots, 1), cs = way(G, 'cs'), dr = way(G, 'drib');
-      if (cs.a || dr.a) bits.push(`${share(cs.a, x.a)} catch & shoot, ${share(dr.a, x.a)} pull-up`);
-      const scr = SCREEN_SPLITS.map(c => ({ c, t: way(G, c.id) })).filter(y => y.t.a);
-      if (scr.length) bits.push('off screens: ' + scr.map(y => `${y.t.m}/${y.t.a} ${lower(y.c.name)}`).join(', '));
-      const tr = way(G, 'trans');
-      if (tr.a) bits.push(`${tr.m}/${tr.a} in transition`);
-      const ho = way(G, 'dho');
-      if (ho.a) bits.push(`${ho.m}/${ho.a} off handoffs`);
-      const pop = way(G, 'pop');
-      if (pop.a) bits.push(`${pop.m}/${pop.a} on pops`);
+      const notes = [];
+      const cs = way(G, 'cs'), dr = way(G, 'drib');
+      if (cs.a || dr.a) notes.push(`${share(cs.a, x.a)} C&S, ${share(dr.a, x.a)} pull-up`);
+      SCREEN_SPLITS.forEach(c => { const t = way(G, c.id); if (t.a) notes.push(`${lower(c.name)} ${t.m}/${t.a}`); });
+      [['trans', 'transition'], ['dho', 'handoffs'], ['pop', 'pops']].forEach(([id, label]) => { const t = way(G, id); if (t.a) notes.push(`${label} ${t.m}/${t.a}`); });
       const bz = bestZone(G);
-      if (bz && bz.m) bits.push(`best spot ${lower(bz.z.name)} ${bz.m}/${bz.a}`);
-      if (G.tagged) bits.push(`${share(G.open.a, G.tagged)} open`);
-      out.push(`<b>${esc(x.g.label)}:</b> ${bits.join(' · ')}.`);
-    });
-    return out;
+      if (bz && bz.m) notes.push(`best: ${lower(bz.z.name)} ${bz.m}/${bz.a}`);
+      return `<tr><td class="tl"><b>${esc(x.g.label)}</b></td><td>${x.m}/${x.a}</td><td><b>${pct(x)}</b></td>` +
+        `<td>${played.length >= 2 ? signedPts(p100(x) - avg) : '—'}</td>` +
+        `<td class="tl">${lead && lead.m ? `${esc(playerLabel(lead.j))} ${lead.m}/${lead.a}` : '<span class="muted">—</span>'}</td>` +
+        `<td class="tl r-notescell">${notes.join(' · ')}</td></tr>`;
+    }).join('');
+    const T = tally(pool);
+    const total = `<tr class="tot"><td class="tl">All games</td><td>${T.m}/${T.a}</td><td>${pct(T)}</td><td></td><td></td><td></td></tr>`;
+    return trend + `<table class="r-gamest"><thead><tr><th class="tl">Game</th><th>3PM/3PA</th><th>3P%</th><th>vs avg</th>` +
+      `<th class="tl">Leader</th><th class="tl">Shot types</th></tr></thead><tbody>${body}${total}</tbody></table>` +
+      `<div class="r-cap">vs avg = points of 3P% above (+) or below (−) their ${avg.toFixed(1)}% over these games.</div>`;
   }
 
-  // One player's section: role, tendencies and up to SCOUT.keys "defend" keys.
+  // One player's section: role labels, a small numbers table, then where / side / game by game.
   function playerSection(r, court, games) {
     const nG = games.length, P = profileOf(r.shots, nG), min = SCOUT.minPlayer;
     const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop');
@@ -1954,65 +1901,31 @@
     roles.push(P.perGame >= 5 ? 'High volume' : P.perGame >= 2.5 ? 'Regular volume' : 'Low volume');
 
     const T = [];
-    const diet = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a);
-    T.push(diet.length
-      ? '<b>Shot diet:</b> ' + diet.map(x => `${lower(x.w.name)} ${share(x.a, P.a)} (${x.a >= 3 ? `${pct(x)}, ` : ''}${x.m}/${x.a})`).join(' · ') + '.'
-      : '<b>Shot diet:</b> no shot types tagged.');
     const bz = bestZone(P);
     T.push('<b>Where:</b> ' + zoneList(P).filter(x => x.a).sort((p, q) => q.a - p.a).map(x => `${lower(x.z.name)} ${share(x.a, P.a)}`).join(' · ') +
       `.${bz ? ` Best: ${lower(bz.z.name)} ${fmt(bz)}.` : ''}`);
     const lean = sideLean(P, min);
     if (lean) T.push(`<b>Side:</b> ${lean.pct}% of wing and corner threes from the ${lean.side} side.`);
-    if (P.tagged) T.push(`<b>Open / contested:</b> ${share(P.open.a, P.tagged)} of tagged threes open. ` +
-      `Open ${P.open.a ? fmt(P.open) : '—'}, contested ${P.cont.a ? fmt(P.cont) : '—'}.`);
     if (nG >= 2) T.push('<b>Game by game:</b> ' + games.map(g => { const t = tally(r.shots.filter(s => s.g === g.id)); return t.a ? `${t.m}/${t.a}` : '–'; }).join(' · ') + '.');
-
-    const K = [], add = (score, html) => K.push({ score, html });
-    if (P.a >= 10 && isGood(P) && P.perGame >= 2.5) add(1000, '<b>Top threat from three:</b> run off the line; no rhythm catches.');
-    else if (P.a >= 10 && isPoor(P)) add(900, `<b>Can sag off:</b> ${fmt(P)}. Help off and live with the three.`);
-    else if (P.perGame < 1.5) add(800, P.a >= 4 && isGood(P)
-      ? `<b>Low volume but makes them</b> (${fmt(P)}): still close out.`
-      : `<b>Low volume</b> (${P.perGame.toFixed(1)} a game): can help off.`);
-    if (on.a >= min) {
-      if (isGood(on)) add(on.m * 10, `<b>Ball screens:</b> ${fmt(on)} pulling up. Go over; big up at the level.`);
-      else if (isPoor(on)) add(5, `<b>Ball screens:</b> only ${fmt(on)} pulling up. Can go under.`);
-    } else if (dr.a >= min) {
-      if (isGood(dr)) add(dr.m * 10, `<b>Pull-ups:</b> ${fmt(dr)}. Go over screens, not under; crowd the ball.`);
-      else if (isPoor(dr)) add(5, `<b>Pull-ups:</b> only ${fmt(dr)}. Can go under screens and take away the drive.`);
-    }
-    if (off.a >= min) {
-      if (isGood(off)) add(off.m * 10, `<b>Off-ball screens:</b> ${fmt(off)}. Lock and trail; no clean looks coming off.`);
-      else if (isPoor(off)) add(5, `<b>Off-ball screens:</b> only ${fmt(off)}. Can go under or switch.`);
-    }
-    if (ho.a >= min) {
-      if (isGood(ho)) add(ho.m * 10, `<b>Handoffs:</b> ${fmt(ho)}. Go over the top, never under; bump the catch or switch.`);
-      else if (isPoor(ho)) add(5, `<b>Handoffs:</b> only ${fmt(ho)}. Can go under the handoff.`);
-    }
-    if (pop.a >= min) {
-      if (isGood(pop)) add(pop.m * 10, `<b>Pick & pop:</b> ${fmt(pop)}. On ball screens, the defender can't drop; stay up and recover out, or switch.`);
-      else if (isPoor(pop)) add(5, `<b>Pick & pop:</b> only ${fmt(pop)}. OK to drop and help on the ball.`);
-    }
-    if (cs.a >= min) {
-      if (isGood(cs)) add(cs.m * 9, `<b>Catch & shoot:</b> ${fmt(cs)}. Stay attached; high-hand closeouts, no help off.`);
-      else if (isPoor(cs)) add(4, `<b>Catch & shoot:</b> only ${fmt(cs)}. Close out short and under control.`);
-    }
-    if (tr.a >= 3 && tr.a / P.a * 100 >= 20) add(tr.m * 8 + 3, `<b>Transition:</b> ${share(tr.a, P.a)} of threes on the run. Find early.`);
-    if (P.corner.a >= min && P.corner.a / P.a >= 0.4 && isGood(P.corner)) add(P.corner.m * 8, `<b>Corners:</b> ${fmt(P.corner)}. Don't help off in the corner.`);
-    if (P.open.a >= min && P.cont.a >= min) {
-      if (p100(P.cont) >= p100(P.open)) add(P.cont.m * 8, `<b>Hits contested threes</b> (${pct(P.cont)} vs ${pct(P.open)} open): a late contest isn't enough; take away the catch.`);
-      else if (p100(P.open) - p100(P.cont) >= 15) add(6, `<b>Much worse contested</b> (${pct(P.cont)} vs ${pct(P.open)} open): contest every shot.`);
-    }
-    if (lean && isGood(P)) add(3, `<b>Favors the ${lean.side} side</b> (${lean.pct}%): shade that way.`);
-    const keys = topKeys(K);
 
     const pos = playerPos(r.j, r.shots), name = playerName(r.j);
     return `<div class="r-player"><div class="mini">${court}</div><div class="info">` +
       `<div class="ph"><div><span class="pn">#${esc(r.j)}${name ? ' ' + esc(name) : ''}</span>${pos ? ` <span class="pp">${esc(pos)}</span>` : ''}</div>` +
       `<div class="ps">${r.m}/${r.a} · ${pct(r)} · ${P.perGame.toFixed(1)} 3PA/g</div></div>` +
       `<div class="pr">${roles.map(esc).join(' · ')}</div>` +
-      `<h4>Tendencies</h4><ul>${T.map(t => `<li>${t}</li>`).join('')}</ul>` +
-      `<h4>How to defend</h4><ul class="keys">${(keys.length ? keys : ['<span class="muted">No clear pattern yet. Small sample.</span>']).map(k => `<li>${k}</li>`).join('')}</ul>` +
+      playerTable(P) +
+      `<ul class="r-ptend">${T.map(t => `<li>${t}</li>`).join('')}</ul>` +
       '</div></div>';
+  }
+  // A player's numbers by shot type (only the types they used): 3P%, makes, and share of their threes.
+  function playerTable(P) {
+    const cols = [{ name: 'All threes', t: P }, ...WAYS.map(w => ({ name: TYPE[w.id] ? TYPE[w.id].short : w.name, t: way(P, w.id) })).filter(c => c.t.a)];
+    const row = (label, f) => `<tr><td class="tl">${label}</td>${cols.map((c, i) => `<td class="${i ? '' : 'all'}">${f(c)}</td>`).join('')}</tr>`;
+    return `<table class="r-pt"><thead><tr><th class="tl"></th>${cols.map((c, i) => `<th class="${i ? '' : 'all'}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>` +
+      row('3P%', c => `<b${c.t.a < MIN_SHOTS ? ' class="muted"' : ''}>${pct(c.t)}</b>`) +
+      row('Made', c => `${c.t.m}/${c.t.a}`) +
+      row('% of threes', c => share(c.t.a, P.a)) +
+      '</tbody></table>';
   }
 
   // The court for one player (every shot of theirs in the Stats from games), with its own ids.
@@ -2039,45 +1952,53 @@
     // Headline numbers
     const tile = (label, value, sub) =>
       `<div class="r-tile"><div class="l">${esc(label)}</div><div class="v">${esc(value)}</div><div class="s">${esc(sub)}</div></div>`;
-    const cs = way(P, 'cs');
-    let tiles = tile('3PT%', pct(all), `${all.m} of ${all.a} threes`) +
+    const cs = way(P, 'cs'), dr = way(P, 'drib');
+    const tiles = tile('3PT%', pct(all), `${all.m} of ${all.a} threes`) +
       tile('Threes per game', all.a ? P.perGame.toFixed(1) : '—', all.a ? `${(all.m / nG).toFixed(1)} made per game` : '') +
       tile('Catch & shoot', all.a ? share(cs.a, all.a) : '—', cs.a ? `of threes · ${fmt(cs)}` : 'none tagged') +
+      tile('Pull-up', all.a ? share(dr.a, all.a) : '—', dr.a ? `of threes · ${fmt(dr)}` : 'none tagged') +
       tile('Off screens', all.a ? share(P.screen.a, all.a) : '—', all.a
         ? SCREEN_SPLITS.map(c => `${c.name.split(' ')[0]} ${share(way(P, c.id).a, all.a)}`).join(' · ') : '');
-    if (P.tagged) tiles += tile(`${DEFENSE[0].name} looks`, share(P.open.a, P.tagged), P.open.a ? `of tagged threes · ${fmt(P.open)}` : 'of tagged threes');
 
-    // Every way of shooting, with its share and efficiency
-    const wayRow = (name, t, cls = '') => `<tr class="${cls}"><td class="tl">${esc(name)}</td><td>${all.a ? share(t.a, all.a) : '—'}</td>` +
-      `<td>${t.m}/${t.a}</td><td><b>${t.a ? pct(t) : '—'}</b></td><td>${pps(t)}</td></tr>`;
-    const ways = WAYS.filter(w => w.id !== 'otherscreen' || way(P, w.id).a).map(w => wayRow(w.name, way(P, w.id))).join('') +
-      wayRow(DEFENSE[0].name, P.open, 'grp') + wayRow(DEFENSE[1].name, P.cont) + wayRow('All threes', P, 'tot');
-    const wayTable = `<table class="r-ways"><thead><tr><th class="tl">Shot type</th><th>% of threes</th><th>3PM/3PA</th><th>3P%</th><th>Pts/shot</th></tr></thead><tbody>${ways}</tbody></table>` +
+    // How they get their threes: a share bar, makes, 3P% and points per shot for every shot type
+    const bar = a => (all.a ? `<span class="r-bar"><i style="width:${Math.round(a / all.a * 100)}%"></i></span>${share(a, all.a)}` : '—');
+    const wayRow = (name, t, cls = '') => `<tr class="${cls}"><td class="tl">${esc(name)}</td><td class="tl r-barcell">${cls === 'tot' ? '' : bar(t.a)}</td>` +
+      `<td>${t.m}/${t.a}</td><td><b${t.a && t.a < MIN_SHOTS ? ' class="muted"' : ''}>${t.a ? pct(t) : '—'}</b></td>` +
+      `<td${t.a && t.a < MIN_SHOTS ? ' class="muted"' : ''}>${pps(t)}</td></tr>`;
+    const ways = WAYS.filter(w => w.id !== 'otherscreen' || way(P, w.id).a).map(w => wayRow(w.name, way(P, w.id))).join('') + wayRow('All threes', P, 'tot');
+    const wayTable = `<table class="r-ways"><thead><tr><th class="tl">Shot type</th><th class="tl">% of threes</th><th>3PM/3PA</th><th>3P%</th><th>Pts/shot</th></tr></thead>` +
+      `<tbody>${ways}</tbody></table>` +
       '<div class="r-cap">Types overlap (an off-ball screen three is also a catch & shoot), so shares add to more than 100%.' +
       (way(P, 'otherscreen').a ? ' Other screen = Off screen with neither Catch & shoot nor Pull-up checked.' : '') + '</div>';
 
-    const plan = gamePlan(P, SD, min);
     const heat = heatBullets(P, min);
     if (all.a && all.a < 30) heat.push(`<span class="muted">Small sample (${all.a} threes), so treat zone numbers as rough.</span>`);
     const players = list.map((r, i) => playerSection(r, playerCourt(r.j, i), games)).join('');
     const rest = SD.rows.filter(r => !list.includes(r));
     render();   // the player courts changed the on-screen view while they were drawn
 
-    // Full numbers: shooters table (same players as the screen) + shooting splits
+    // Shooters table: page 1 has the top players, the last page has everyone
     const shooterTR = (who, sub, shots, cls) => {
       const t = tally(shots), d = tendencies(shots);
-      return `<tr class="${cls}"><td class="tl">${who}${sub ? `<span class="m">${esc(sub)}</span>` : ''}</td>` +
+      return `<tr class="${cls}"><td class="tl">${who}${sub ? ` <span class="muted">${esc(sub)}</span>` : ''}</td>` +
         `<td>${t.m}/${t.a}</td><td><b>${pct(t)}</b></td><td>${(t.a / nG).toFixed(1)}</td>` +
         `<td class="tl">${esc(d.most) || '—'}</td><td class="tl">${esc(d.best) || '<span class="muted">—</span>'}</td>` +
-        `<td class="tl">${esc(d.types) || '—'}${d.defense ? `<span class="m">${esc(d.defense)}</span>` : ''}</td></tr>`;
+        `<td class="tl r-types">${esc(d.types) || '—'}</td></tr>`;
     };
-    let shooterRows = list.map(r => {
-      const pos = playerPos(r.j, r.shots);
-      return shooterTR(`<b>#${esc(r.j)}</b>${pos ? ` <span class="muted">${esc(pos)}</span>` : ''}`, playerName(r.j), r.shots, '');
-    }).join('');
-    if (!list.length) shooterRows = '<tr><td class="tl muted" colspan="7">No jersey numbers logged.</td></tr>';
-    if (SD.unknown.length) shooterRows += shooterTR('No jersey #', '', SD.unknown, 'nj');
-    shooterRows += shooterTR('<b>Team</b>', '', SD.pool, 'tot');
+    const playerTR = r => {
+      const pos = playerPos(r.j, r.shots), name = playerName(r.j);
+      return shooterTR(`<b>#${esc(r.j)}</b>${name ? ' ' + esc(name) : ''}`, pos, r.shots, '');
+    };
+    const shooterHead = '<thead><tr><th class="tl">Player</th><th>3PM/3PA</th><th>3P%</th><th>3PA/g</th>' +
+      '<th class="tl">Most shots from</th><th class="tl">Best zone</th><th class="tl">Shot types</th></tr></thead>';
+    const topTable = list.length
+      ? `<section class="r-top"><h3>Top shooters · ${esc(rangeLabel())}</h3><table class="r-shooters">${shooterHead}<tbody>${list.map(playerTR).join('')}</tbody></table></section>`
+      : '';
+    let allRows = SD.rows.map(playerTR).join('');
+    if (!SD.rows.length) allRows = '<tr><td class="tl muted" colspan="7">No jersey numbers logged.</td></tr>';
+    if (SD.unknown.length) allRows += shooterTR('No jersey #', '', SD.unknown, 'nj');
+    allRows += shooterTR('<b>Team</b>', '', SD.pool, 'tot');
+
     const cols = columns(), ai = cols.findIndex(c => sameFilter(c.f, prefs.filter));
     const data = splitsData(cols, pool), totalA = data[data.length - 1].cells[ai].a;
     const on = i => (i === ai && prefs.filter.length ? 'on' : '');
@@ -2087,7 +2008,7 @@
       const sw = row.zone ? (t ? `<i class="sw" style="background:${t.light}"></i>` : '<i class="sw low"></i>') : '';
       return `<tr class="${row.cls === 'total' ? 'tot' : row.cls === 'group' ? 'grp' : ''}"><td class="tl">${sw}${esc(row.name)}</td>` +
         `<td>${row.cls === 'total' ? '' : (cells[ai].a ? share(cells[ai].a, totalA) : '—')}</td>` +
-        cells.map((c, i) => `<td class="${on(i)}">${c.a ? `<b>${pct(c)}</b> <span class="n">${c.m}/${c.a}</span>` : '<span class="muted">—</span>'}</td>`).join('') +
+        cells.map((c, i) => `<td class="${on(i)}">${c.a ? `<b${c.a < MIN_SHOTS ? ' class="muted"' : ''}>${pct(c)}</b> <span class="n">${c.m}/${c.a}</span>` : '<span class="muted">—</span>'}</td>`).join('') +
         '</tr>';
     }).join('');
 
@@ -2099,34 +2020,31 @@
     const li = arr => arr.map(x => `<li>${x}</li>`).join('');
 
     reportEl.innerHTML =
-      // Page 1: overview, heat map analysis, how to defend
+      // Page 1: the numbers at a glance
       `<div class="r-head"><div><div class="r-title">${esc(state.team.trim() || 'Untitled team')}</div>` +
         `<div class="r-sub">3-point scouting report · ${view}</div></div><div class="r-date">${date}</div></div>` +
       `<div class="r-games">${nG === 1 ? 'Game' : `${nG} games`}: ${games.map(g => esc(g.label)).join(' · ')}</div>` +
       `<div class="r-tiles">${tiles}</div>` +
       `<div class="r-row"><div class="r-court"><svg viewBox="-14 -14 528 498" font-family="${REPORT_FONT}">${court}</svg>` +
         `<div class="r-legend">${legend}</div>${caption}</div>` +
-        `<div class="r-notes"><h3>Heat map analysis</h3><ul>${li(heat.length ? heat : ['No threes logged in these games yet.'])}</ul></div></div>` +
-      `<div class="r-plan"><h3>How to defend their threes</h3>` +
-        (plan.keys.length ? `<ol>${li(plan.keys)}</ol>` : '<p class="muted">No clear keys yet. Log more shots with types and defense tagged.</p>') +
-        (plan.people.length ? `<ul class="r-people">${li(plan.people)}</ul>` : '') + '</div>' +
+        `<div class="r-notes"><h3>How they get their threes</h3>${wayTable}</div></div>` +
+      topTable +
       // Page 2: team tendencies + game by game
       `<div class="r-page"><h2 class="r-sec">Team tendencies <span>${view}</span></h2>` +
-        `<div class="r-two"><div>${wayTable}</div><div><ul>${li(teamBullets(P, SD, min))}</ul></div></div>` +
-        `<h2 class="r-sec">Game by game</h2><ul>${li(gameBullets(games, pool))}</ul></div>` +
+        `<div class="r-half"><section><h3>Shot types</h3><ul>${li(teamBullets(P, SD, min))}</ul></section>` +
+        `<section><h3>Heat map</h3><ul>${li(heat.length ? heat : ['No threes logged in these games yet.'])}</ul></section></div>` +
+        `<h2 class="r-sec">Game by game</h2>${gameSection(games, pool)}</div>` +
       // Player pages
       `<div class="r-page"><h2 class="r-sec">Player tendencies <span>${esc(rangeLabel())}</span></h2>` +
         (players || '<p class="muted">Type a jersey # when you log shots to get player sections.</p>') +
         (rest.length ? `<p class="r-rest"><b>Rest of the roster:</b> ${rest.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.</p>` : '') + '</div>' +
       // Last page: the full tables
       `<div class="r-page"><h2 class="r-sec">Full numbers</h2>` +
-      `<section><h3>Top 3PT shooters · ${esc(rangeLabel())}</h3><table><thead><tr><th class="tl">Player</th><th>3PM/3PA</th><th>3P%</th>` +
-        `<th>3PA/g</th><th class="tl">Most shots from</th><th class="tl">Best zone</th><th class="tl">Shot types · defense</th></tr></thead>` +
-        `<tbody>${shooterRows}</tbody></table></section>` +
+      `<section><h3>Every shooter · ${esc(rangeLabel())}</h3><table class="r-shooters">${shooterHead}<tbody>${allRows}</tbody></table></section>` +
       `<section><h3>Shooting splits · ${view}</h3><table class="r-splits"><thead>${splitHead}</thead><tbody>${splitRows}</tbody></table></section>` +
       `<div class="r-foot">College 3-point line. Zones are colored, and a best zone counted, once there are ${MIN_SHOTS}+ shots. ` +
-        `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. A % becomes a bullet or a key only with ${SCOUT.minTeam}+ team ` +
-        `or ${SCOUT.minPlayer}+ player threes of that kind. Pts/shot = 3 × 3P%.</div></div>`;
+        `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. A % becomes a bullet only with ${SCOUT.minTeam}+ team ` +
+        `or ${SCOUT.minPlayer}+ player threes of that kind. Gray %s rest on fewer than ${MIN_SHOTS} threes. Pts/shot = 3 × 3P%.</div></div>`;
     document.title = reportTitle();   // Chrome and Safari use this as the PDF's file name
     // Running header on every page. (Having our own header and footer also stops Chrome printing the file's location.)
     const cssText = s => '"' + s.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ') + '"';
