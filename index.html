@@ -277,7 +277,7 @@
   #report .r-row { display: flex; gap: 18px; align-items: flex-start; break-inside: avoid; }
   #report .r-court { flex: 0 0 47%; }
   #report .r-court svg { display: block; width: 100%; height: auto; }
-  #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 7.5pt; color: #666666; margin-top: 4px; }
+  #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 8.5pt; color: #666666; margin-top: 6px; }
   #report .r-cap { font-size: 7.5pt; color: #666666; margin-top: 3px; }
   #report .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(11,11,11,.15); }
   #report .sw.low { background: #ffffff; box-shadow: inset 0 0 0 1.2px #999999; }
@@ -1620,15 +1620,54 @@
   });
 
   // The court as it looks right now, in light colors (used by the PNG and the PDF report).
-  function courtSVG() {
+  // With print = { widthIn, big, small } the zone labels are redrawn for paper (see printZoneLabels).
+  function courtSVG(print) {
     const savedPending = pending, savedHi = highlight;
     pending = null; highlight = null;
     forceLight = true; render(); hover.removeAttribute('d');
-    const court = svg.innerHTML;
+    let court = svg.innerHTML;
+    if (print) {
+      labelsG.setAttribute('display', 'none');
+      court = svg.innerHTML + printZoneLabels(print);
+      labelsG.removeAttribute('display');
+    }
     forceLight = false;
     pending = savedPending; highlight = savedHi;
     render();
     return court;
+  }
+
+  // Zone labels sized in print points for a court printed widthIn inches wide: the % in bold at `big` pt and
+  // makes/attempts at `small` pt, on top of the shot marks with a halo in the zone's color. The corner strips are
+  // too thin for readable text, so their numbers sit just above each corner (printViewBox makes room).
+  const printUnits = (widthIn, pt) => pt * 528 / (widthIn * 72);
+  const printViewBox = (widthIn, big) => { const extra = Math.ceil(0.72 * printUnits(widthIn, big)) + 4; return `-14 ${-14 - extra} 528 ${498 + extra}`; };
+  function printZoneLabels({ widthIn, big, small }) {
+    const B = printUnits(widthIn, big), S = printUnits(widthIn, small), f = n => n.toFixed(1);
+    const pool = visibleShots();
+    return ZONES.map(z => {
+      const c = tally(pool.filter(s => s.zone === z.id && matches(s, prefs.filter)));
+      if (!c.a) return '';
+      const t = toneFor(c.m, c.a);
+      if (z.rotate) {
+        const left = z.at[0] < CX;
+        return `<text x="${left ? 0 : W}" y="-10" text-anchor="${left ? 'start' : 'end'}">` +
+          `<tspan font-size="${f(B)}" font-weight="700" fill="${t ? '#191919' : '#666666'}">${pct(c)}</tspan>` +
+          `<tspan font-size="${f(S)}" font-weight="500" fill="#666666" dx="${f(S * 0.35)}">${c.m}/${c.a}</tspan></text>`;
+      }
+      const fill = t ? fillOf(t) : '#ffffff', ink = t ? inkOf(t) : '#666666';
+      // Wings: a little lower and further in, clear of the arc and the sideline
+      const wing = z.id === 'LW' || z.id === 'RW';
+      const x = z.at[0] + (wing ? (z.at[0] < CX ? 1 : -1) * B * 0.2 : 0), y = z.at[1] + (wing ? B * 0.3 : 0);
+      const p1 = pct(c), p2 = `${c.m}/${c.a}`;
+      // A block in the zone's own color behind the label, so shot marks never run through the numbers
+      const tw = str => [...str].reduce((w, ch) => w + (ch === '%' ? 0.86 : ch === '.' || ch === '/' ? 0.3 : 0.58), 0);
+      const bw = Math.max(tw(p1) * B, tw(p2) * S) + B * 0.4, top = y - B * 0.82, bh = B * 0.95 + S * 0.3 + B * 0.82;
+      const halo = `paint-order="stroke" stroke="${fill}" stroke-width="${f(B * 0.16)}" stroke-linejoin="round"`;
+      return `<rect x="${f(x - bw / 2)}" y="${f(top)}" width="${f(bw)}" height="${f(bh)}" rx="${f(B * 0.25)}" fill="${fill}"/>` +
+        `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="${f(B)}" font-weight="700" fill="${ink}" ${halo}>${p1}</text>` +
+        `<text x="${f(x)}" y="${f(y + B * 0.95)}" text-anchor="middle" font-size="${f(S)}" font-weight="500" fill="${ink}" ${halo}>${p2}</text>`;
+    }).join('');
   }
 
   $('#png').addEventListener('click', () => {
@@ -1998,19 +2037,20 @@
   }
 
   // The court for one player (every shot of theirs in the Stats from games), with its own ids.
-  function playerCourt(j, i) {
+  function playerCourt(j, i, widthIn) {
     const saved = { fJersey: prefs.fJersey, fPos: prefs.fPos, fDef: prefs.fDef, filter: prefs.filter };
     Object.assign(prefs, { fJersey: j, fPos: '', fDef: '', filter: [] });
-    const inner = courtSVG();
+    const inner = courtSVG({ widthIn, big: 9, small: 7 });
     Object.assign(prefs, saved);
-    return `<svg viewBox="-14 -14 528 498" font-family="${REPORT_FONT}">` +
+    return `<svg viewBox="${printViewBox(widthIn, 9)}" font-family="${REPORT_FONT}">` +
       inner.replace(/\sid="([^"]+)"/g, ` id="rp${i}-$1"`).replace(/url\(#/g, `url(#rp${i}-`) + '</svg>';
   }
   const REPORT_FONT = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 
   function buildReport() {
     // The court copy gets its own ids so its hatch pattern doesn't point at the hidden on-screen court.
-    const court = courtSVG().replace(/\sid="([^"]+)"/g, ' id="rp-$1"').replace(/url\(#/g, 'url(#rp-');
+    const COURT_IN = 7.6 * 0.47;   // page 1 court width: 47% of the 7.6in Letter text width
+    const court = courtSVG({ widthIn: COURT_IN, big: 12, small: 9 }).replace(/\sid="([^"]+)"/g, ' id="rp-$1"').replace(/url\(#/g, 'url(#rp-');
     const games = rangeGames(), nG = games.length;
     const pool = visibleShots(), all = tally(pool);
     const P = profileOf(pool, nG);
@@ -2043,8 +2083,8 @@
     const heat = heatBullets(P, min);
     if (all.a && all.a < 30) heat.push(`<span class="muted">Small sample (${all.a} threes), so treat zone numbers as rough.</span>`);
     // Up to 5 players fit on a page; with more (Show all), spread them evenly (6 → 3 + 3) so no page holds a single leftover player.
-    const sections = list.map((r, i) => playerSection(r, playerCourt(r.j, i), games));
-    const perPage = Math.ceil(sections.length / Math.ceil(sections.length / 5 || 1)) || 1;
+    const perPage = Math.ceil(list.length / Math.ceil(list.length / 5 || 1)) || 1;
+    const sections = list.map((r, i) => playerSection(r, playerCourt(r.j, i, perPage <= 3 ? 2.1 : 1.7), games));
     let players = '';
     for (let k = 0; k < sections.length; k += perPage)
       players += `<div class="r-pgroup${k ? ' r-pbreak' : ''}${perPage <= 3 ? ' roomy' : ''}">${sections.slice(k, k + perPage).join('')}</div>`;
@@ -2117,7 +2157,7 @@
         `<div class="r-sub">3-point scouting report · ${view}</div></div><div class="r-date">${date}</div></div>` +
       `<div class="r-games">${nG === 1 ? 'Game' : `${nG} games`}: ${games.map(g => esc(g.label)).join(' · ')}</div>` +
       `<div class="r-tiles">${tiles}</div>` +
-      `<div class="r-row"><div class="r-court"><svg viewBox="-14 -14 528 498" font-family="${REPORT_FONT}">${court}</svg>` +
+      `<div class="r-row"><div class="r-court"><svg viewBox="${printViewBox(COURT_IN, 12)}" font-family="${REPORT_FONT}">${court}</svg>` +
         `<div class="r-legend">${legend}</div>${caption}</div>` +
         `<div class="r-notes"><h3>How they get their threes</h3>${wayTable}</div></div>` +
       topTable +
