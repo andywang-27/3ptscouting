@@ -312,18 +312,18 @@
   #report .r-two { display: flex; gap: 18px; align-items: flex-start; }
   #report .r-two > div:first-child { flex: 0 0 46%; }
   #report .r-two > div:last-child { flex: 1; min-width: 0; }
-  #report .r-player { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid #d6d6d6; break-inside: avoid; }
+  #report .r-player { display: flex; gap: 14px; padding: 6px 0; border-top: 1px solid #d6d6d6; break-inside: avoid; }
   #report .r-player:first-of-type { border-top: 0; padding-top: 2px; }
-  #report .r-player .mini { flex: 0 0 2.25in; }
+  #report .r-player .mini { flex: 0 0 1.7in; }
   #report .r-player .mini svg { display: block; width: 100%; height: auto; }
   #report .r-player .info { flex: 1; min-width: 0; }
   #report .r-player .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  #report .r-player .pn { font-size: 12pt; font-weight: 700; }
+  #report .r-player .pn { font-size: 11.5pt; font-weight: 700; }
   #report .r-player .pp { font-size: 9pt; color: #666666; margin-left: 4px; }
   #report .r-player .ps { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #report .r-player .pr { font-size: 8.5pt; color: #666666; margin-top: 1px; }
   #report .r-player h4 { font-size: 7.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 6px 0 2px; }
-  #report .r-player li { margin-bottom: 2px; }
+  #report .r-player li { margin-bottom: 1px; }
   #report .r-rest { margin-top: 8px; font-size: 8.5pt; }
   #report .r-ways td:first-child { white-space: nowrap; }
   #report .r-ways td, #report .r-ways th { padding-top: 4px; padding-bottom: 4px; }
@@ -333,18 +333,41 @@
   #report .r-top { margin-top: 14px; }
   #report table.r-shooters td:first-child { white-space: nowrap; }
   #report table.r-shooters td.r-types { font-size: 8.5pt; }
-  #report .r-half { display: flex; gap: 18px; align-items: flex-start; }
-  #report .r-half > section { flex: 1 1 0; min-width: 0; }
-  #report .r-half h3 { margin-top: 0; }
-  #report .r-trend { margin: 0 0 6px; }
-  #report table.r-gamest td { padding-top: 4px; padding-bottom: 4px; }
-  #report table.r-gamest th, #report table.r-gamest td:nth-child(-n+5) { white-space: nowrap; }
-  #report table.r-gamest td.r-notescell { font-size: 8pt; color: #444444; }
-  #report table.r-pt { width: auto; margin-top: 6px; font-size: 8.5pt; }
-  #report table.r-pt th, #report table.r-pt td { padding: 2px 7px; }
+  #report .r-defsec { margin-top: 26px; }
+  #report table.r-def th { width: 1.75in; text-align: left; font-size: 10pt; font-weight: 650; color: #191919; padding: 12px 14px 12px 0;
+    border-bottom: 0; border-top: 1px solid #e3e3e3; vertical-align: top; }
+  #report table.r-def td { text-align: left; padding: 12px 0; border-top: 1px solid #e3e3e3; font-size: 10pt; line-height: 1.4; }
+  #report table.r-def tr:first-child th, #report table.r-def tr:first-child td { border-top: 1.5px solid #191919; }
+  #report .r-chart { margin-bottom: 4px; }
+  #report .r-chart svg { display: block; width: 100%; height: auto; }
+  #report h3.r-glh { margin-top: 12px; }
+  #report .r-grow { display: flex; gap: 18px; padding: 9px 0 8px; border-top: 1px solid #d6d6d6; break-inside: avoid; }
+  #report .r-glist .r-grow:first-child { border-top: 1.5px solid #191919; }
+  #report .r-grow .gl { flex: 0 0 1.4in; }
+  #report .r-grow .gn { font-size: 10.5pt; font-weight: 700; line-height: 1.25; }
+  #report .r-grow .gv { font-size: 19pt; font-weight: 700; line-height: 1.15; margin: 2px 0 1px; font-variant-numeric: tabular-nums; }
+  #report .r-grow .gs { font-size: 8.5pt; color: #666666; font-variant-numeric: tabular-nums; }
+  #report .r-grow .gr { flex: 1; min-width: 0; }
+  #report .r-grow .gr.muted { padding-top: 2px; }
+  #report .r-grow .gt { font-size: 9.5pt; font-weight: 600; margin-bottom: 4px; }
+  #report table.r-gdef th { width: 0.85in; text-align: left; font-size: 8pt; font-weight: 600; color: #666666; padding: 3px 10px 3px 0;
+    border-bottom: 0; border-top: 1px solid #eeeeee; vertical-align: top; }
+  #report table.r-gdef td { text-align: left; font-size: 9pt; padding: 3px 0; border-top: 1px solid #eeeeee; }
+  #report table.r-gdef tr:first-child th, #report table.r-gdef tr:first-child td { border-top: 0; }
+  #report .r-pbreak { break-before: page; }
+  #report .r-pgroup.roomy .r-player { padding: 16px 0; }
+  #report .r-pgroup.roomy .r-player:first-of-type { padding-top: 4px; }
+  #report .r-pgroup.roomy .r-player .mini { flex-basis: 2.1in; }
+  #report table.r-every td { padding-top: 5px; padding-bottom: 5px; white-space: nowrap; }
+  #report h3 .h3n { font-weight: 400; letter-spacing: 0; text-transform: none; }
+  #report .r-full section { margin-bottom: 24px; }
+  #report .r-full td { padding-top: 6px; padding-bottom: 6px; }
+  #report table.r-shooters td:nth-child(5), #report table.r-shooters td:nth-child(6) { white-space: nowrap; }
+  #report table.r-pt { width: auto; margin-top: 3px; font-size: 8.5pt; line-height: 1.22; }
+  #report table.r-pt th, #report table.r-pt td { padding: 1px 7px; }
   #report table.r-pt td.tl { color: #666666; font-size: 7.5pt; padding-left: 0; white-space: nowrap; }
   #report table.r-pt .all { background: #f2f2f2; }
-  #report ul.r-ptend { margin-top: 6px; }
+  #report ul.r-ptend { margin-top: 3px; font-size: 9pt; line-height: 1.3; }
   #report tr { break-inside: avoid; }
 </style>
 </head>
@@ -1816,7 +1839,6 @@
   function teamBullets(P, SD, min) {
     if (!P.a) return ['No threes logged in these games yet.'];
     const out = [], cs = way(P, 'cs'), dr = way(P, 'drib'), tr = way(P, 'trans');
-    out.push(`<b>Volume:</b> ${P.perGame.toFixed(1)} threes a game, ${(P.m / P.nG).toFixed(1)} made. ${fmt(P)} is ${pps(P)} points per three.`);
     if (cs.a + dr.a >= min) {
       const c = cs.a / (cs.a + dr.a);
       const style = c >= 0.7 ? 'Mostly a spot-up team' : c <= 0.45 ? 'Creates a lot off the dribble' : 'Mix of spot-ups and pull-ups';
@@ -1848,40 +1870,83 @@
   }
 
   const signedPts = d => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}`;
+  // Bullets as two-column rows: the bold label on the left, the numbers on the right (easier to scan than a paragraph)
+  const defRows = list => `<table class="r-def"><tbody>${list.map(t => {
+    const m = /^<b>([^<]*?):<\/b>\s*([\s\S]*)$/.exec(t);
+    return m ? `<tr><th>${m[1]}</th><td>${m[2].replace(/^[a-z]/, c => c.toUpperCase())}</td></tr>` : `<tr><th></th><td>${t}</td></tr>`;
+  }).join('')}</tbody></table>`;
 
-  // ---------- Game by game: one row per game ----------
-  function gameSection(games, pool) {
-    const avg = p100(tally(pool));
-    const rows = games.map(g => { const shots = pool.filter(s => s.g === g.id); return { g, shots, ...tally(shots) }; });
+  // ---------- Game by game ----------
+  const gameRows = (games, pool) => games.map(g => { const shots = pool.filter(s => s.g === g.id); return { g, shots, ...tally(shots) }; });
+
+  // Column chart of 3P% by game, with a dashed line at their average over these games.
+  function gameChart(rows, avg) {
     const played = rows.filter(x => x.a);
-    let trend = '';
-    if (played.length >= 2) {
-      const hi = played.reduce((b, x) => (p100(x) > p100(b) ? x : b)), lo = played.reduce((b, x) => (p100(x) < p100(b) ? x : b));
-      trend = `<p class="r-trend"><b>Trend:</b> ${played.map(x => pct(x)).join(' → ')}. Best: ${esc(hi.g.label)} ${fmt(hi)}. Worst: ${esc(lo.g.label)} ${fmt(lo)}.</p>`;
-    }
-    const body = rows.map(x => {
-      if (!x.a) return `<tr><td class="tl"><b>${esc(x.g.label)}</b></td><td colspan="5" class="tl muted">No threes logged.</td></tr>`;
-      const G = profileOf(x.shots, 1);
+    if (played.length < 2) return '';
+    const W = 760, H = 225, L = 40, R = 70, T = 14, B = 36, pw = W - L - R, ph = H - T - B, base = T + ph;
+    const top = Math.min(100, Math.max(50, Math.ceil((Math.max(...played.map(p100)) + 6) / 10) * 10));
+    const step = top > 60 ? 20 : 10;
+    const y = v => base - v / top * ph;
+    const band = pw / rows.length, bw = Math.min(56, band * 0.6);
+    const hi = played.reduce((b, x) => (p100(x) > p100(b) ? x : b)), lo = played.reduce((b, x) => (p100(x) < p100(b) ? x : b));
+    const labelAll = rows.length <= 12;   // with lots of games, only the best, worst and latest get a number
+    const fit = (s, px) => { const n = Math.max(3, Math.floor(px / 5.2)); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+    const halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"';
+    let g = '';
+    for (let v = 0; v <= top; v += step)
+      g += `<line x1="${L}" x2="${L + pw}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#ececec' : '#999999'}" stroke-width="1"/>` +
+        `<text x="${L - 7}" y="${y(v) + 3}" font-size="9" fill="#666666" text-anchor="end">${v}%</text>`;
+    g += `<line x1="${L}" x2="${L + pw}" y1="${y(avg)}" y2="${y(avg)}" stroke="#191919" stroke-width="1.25" stroke-dasharray="5 4"/>` +
+      `<text x="${L + pw + 7}" y="${y(avg) - 2}" font-size="9" font-weight="650" fill="#191919">Average</text>` +
+      `<text x="${L + pw + 7}" y="${y(avg) + 10}" font-size="9" fill="#191919">${avg.toFixed(1)}%</text>`;
+    rows.forEach((x, i) => {
+      const cx = L + band * (i + 0.5);
+      if (x.a) {
+        const yt = y(p100(x)), r = Math.min(4, (base - yt) / 2, bw / 2), x0 = cx - bw / 2, x1 = cx + bw / 2;
+        if (base - yt > 0.5)
+          g += `<path d="M${x0},${base} V${yt + r} Q${x0},${yt} ${x0 + r},${yt} H${x1 - r} Q${x1},${yt} ${x1},${yt + r} V${base} Z" fill="#8a8a8a"/>`;
+        if (labelAll || x === hi || x === lo || i === rows.length - 1)
+          g += `<text x="${cx}" y="${yt - 6}" font-size="10" font-weight="650" fill="#191919" text-anchor="middle" ${halo}>${pct(x)}</text>`;
+      }
+      g += `<text x="${cx}" y="${base + 15}" font-size="9" fill="#191919" text-anchor="middle">${esc(fit(x.g.label, band - 4))}</text>` +
+        `<text x="${cx}" y="${base + 28}" font-size="8.5" fill="#666666" text-anchor="middle">${x.a ? `${x.m} of ${x.a}` : 'no threes'}</text>`;
+    });
+    return `<section class="r-chart"><h3>3P% by game</h3><svg viewBox="0 0 ${W} ${H}" font-family="${REPORT_FONT}" role="img" aria-label="3-point percentage by game">${g}</svg></section>`;
+  }
+
+  // One full-width row per game: the line on the left; a one-sentence read on the night, then who / how / where.
+  function gameList(rows, P) {
+    const avg = p100(P), multi = rows.filter(x => x.a).length >= 2;
+    return rows.map(x => {
+      if (!x.a) return `<div class="r-grow"><div class="gl"><div class="gn">${esc(x.g.label)}</div></div><div class="gr muted">No threes logged.</div></div>`;
+      const G = profileOf(x.shots, 1), d = p100(x) - avg;
       const byJ = new Map();
       x.shots.forEach(s => { if (!s.jersey) return; const t = byJ.get(s.jersey) || { j: s.jersey, m: 0, a: 0 }; t.a++; if (s.made) t.m++; byJ.set(s.jersey, t); });
-      const lead = [...byJ.values()].sort((p, q) => q.m - p.m || q.a - p.a)[0];
-      const notes = [];
+      const leaders = [...byJ.values()].filter(t => t.m).sort((p, q) => q.m - p.m || p.a - q.a).slice(0, 2).map(t => `${esc(playerLabel(t.j))} ${t.m}/${t.a}`);
+      const f = t => `${t.m}/${t.a}${t.a >= MIN_SHOTS ? ` (${pct(t)})` : ''}`;
       const cs = way(G, 'cs'), dr = way(G, 'drib');
-      if (cs.a || dr.a) notes.push(`${share(cs.a, x.a)} C&S, ${share(dr.a, x.a)} pull-up`);
-      SCREEN_SPLITS.forEach(c => { const t = way(G, c.id); if (t.a) notes.push(`${lower(c.name)} ${t.m}/${t.a}`); });
-      [['trans', 'transition'], ['dho', 'handoffs'], ['pop', 'pops']].forEach(([id, label]) => { const t = way(G, id); if (t.a) notes.push(`${label} ${t.m}/${t.a}`); });
-      const bz = bestZone(G);
-      if (bz && bz.m) notes.push(`best: ${lower(bz.z.name)} ${bz.m}/${bz.a}`);
-      return `<tr><td class="tl"><b>${esc(x.g.label)}</b></td><td>${x.m}/${x.a}</td><td><b>${pct(x)}</b></td>` +
-        `<td>${played.length >= 2 ? signedPts(p100(x) - avg) : '—'}</td>` +
-        `<td class="tl">${lead && lead.m ? `${esc(playerLabel(lead.j))} ${lead.m}/${lead.a}` : '<span class="muted">—</span>'}</td>` +
-        `<td class="tl r-notescell">${notes.join(' · ')}</td></tr>`;
+      const plays = [...SCREEN_SPLITS.map(c => [lower(c.name), way(G, c.id)]), ['other screen', way(G, 'otherscreen')],
+        ['transition', way(G, 'trans')], ['DHO', way(G, 'dho')], ['pops', way(G, 'pop')]].filter(([, t]) => t.a).map(([n, t]) => `${n} ${t.m}/${t.a}`);
+      const bz = bestZone(G), fz = favZone(x.shots);
+      const lines = [['Leaders', leaders.length ? leaders.join(' · ') : '<span class="muted">—</span>']];
+      if (cs.a || dr.a) lines.push(['Shot types', [cs.a ? `C&S ${f(cs)}` : '', dr.a ? `pull-up ${f(dr)}` : ''].filter(Boolean).join(' · ')]);
+      if (plays.length) lines.push(['Play types', plays.join(' · ')]);
+      lines.push(['Zones', [`most from the ${lower(fz.z.name)} (${share(fz.a, x.a)})`, bz && bz.m ? `best: ${lower(bz.z.name)} ${bz.m}/${bz.a}` : ''].filter(Boolean).join(' · ')]);
+      // The read: on a clearly above/below-average night, the shot type that moved it most (vs that type's usual %).
+      // Left out when there's no clear reason: the "vs their average" line already says how the night went.
+      let read = '';
+      if (multi && Math.abs(d) >= 3) {
+        const k = WAYS.map(w => ({ w, t: way(G, w.id), base: way(P, w.id) }))
+          .filter(r => r.t.a >= MIN_SHOTS && r.base.a > r.t.a && (p100(r.t) - p100(r.base)) * d > 0)
+          .sort((p, q) => Math.abs(p100(q.t) - p100(q.base)) * q.t.a - Math.abs(p100(p.t) - p100(p.base)) * p.t.a)[0];
+        if (k && Math.abs(p100(k.t) - p100(k.base)) >= 10)
+          read = `${d > 0 ? 'Above-average night, helped' : 'Below-average night, hurt'} most by ${lower(k.w.name)} ${k.t.m}/${k.t.a} (usually ${pct(k.base)}).`;
+      }
+      return `<div class="r-grow"><div class="gl"><div class="gn">${esc(x.g.label)}</div><div class="gv">${pct(x)}</div>` +
+        `<div class="gs">${x.m} of ${x.a} threes</div>${multi ? `<div class="gs">${signedPts(d)} vs their average</div>` : ''}</div>` +
+        `<div class="gr">${read ? `<div class="gt">${read}</div>` : ''}` +
+        `<table class="r-gdef"><tbody>${lines.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div></div>`;
     }).join('');
-    const T = tally(pool);
-    const total = `<tr class="tot"><td class="tl">All games</td><td>${T.m}/${T.a}</td><td>${pct(T)}</td><td></td><td></td><td></td></tr>`;
-    return trend + `<table class="r-gamest"><thead><tr><th class="tl">Game</th><th>3PM/3PA</th><th>3P%</th><th>vs avg</th>` +
-      `<th class="tl">Leader</th><th class="tl">Shot types</th></tr></thead><tbody>${body}${total}</tbody></table>` +
-      `<div class="r-cap">vs avg = points of 3P% above (+) or below (−) their ${avg.toFixed(1)}% over these games.</div>`;
   }
 
   // One player's section: role labels, a small numbers table, then where / side / game by game.
@@ -1902,10 +1967,9 @@
 
     const T = [];
     const bz = bestZone(P);
-    T.push('<b>Where:</b> ' + zoneList(P).filter(x => x.a).sort((p, q) => q.a - p.a).map(x => `${lower(x.z.name)} ${share(x.a, P.a)}`).join(' · ') +
-      `.${bz ? ` Best: ${lower(bz.z.name)} ${fmt(bz)}.` : ''}`);
     const lean = sideLean(P, min);
-    if (lean) T.push(`<b>Side:</b> ${lean.pct}% of wing and corner threes from the ${lean.side} side.`);
+    T.push('<b>Where:</b> ' + zoneList(P).filter(x => x.a).sort((p, q) => q.a - p.a).map(x => `${lower(x.z.name)} ${share(x.a, P.a)}`).join(' · ') +
+      `.${bz ? ` Best: ${lower(bz.z.name)} ${fmt(bz)}.` : ''}${lean ? ` Leans ${lean.side} (${lean.pct}% of wing/corner threes).` : ''}`);
     if (nG >= 2) T.push('<b>Game by game:</b> ' + games.map(g => { const t = tally(r.shots.filter(s => s.g === g.id)); return t.a ? `${t.m}/${t.a}` : '–'; }).join(' · ') + '.');
 
     const pos = playerPos(r.j, r.shots), name = playerName(r.j);
@@ -1973,7 +2037,12 @@
 
     const heat = heatBullets(P, min);
     if (all.a && all.a < 30) heat.push(`<span class="muted">Small sample (${all.a} threes), so treat zone numbers as rough.</span>`);
-    const players = list.map((r, i) => playerSection(r, playerCourt(r.j, i), games)).join('');
+    // Up to 5 players fit on a page; with more (Show all), spread them evenly (6 → 3 + 3) so no page holds a single leftover player.
+    const sections = list.map((r, i) => playerSection(r, playerCourt(r.j, i), games));
+    const perPage = Math.ceil(sections.length / Math.ceil(sections.length / 5 || 1)) || 1;
+    let players = '';
+    for (let k = 0; k < sections.length; k += perPage)
+      players += `<div class="r-pgroup${k ? ' r-pbreak' : ''}${perPage <= 3 ? ' roomy' : ''}">${sections.slice(k, k + perPage).join('')}</div>`;
     const rest = SD.rows.filter(r => !list.includes(r));
     render();   // the player courts changed the on-screen view while they were drawn
 
@@ -1994,10 +2063,20 @@
     const topTable = list.length
       ? `<section class="r-top"><h3>Top shooters · ${esc(rangeLabel())}</h3><table class="r-shooters">${shooterHead}<tbody>${list.map(playerTR).join('')}</tbody></table></section>`
       : '';
-    let allRows = SD.rows.map(playerTR).join('');
-    if (!SD.rows.length) allRows = '<tr><td class="tl muted" colspan="7">No jersey numbers logged.</td></tr>';
-    if (SD.unknown.length) allRows += shooterTR('No jersey #', '', SD.unknown, 'nj');
-    allRows += shooterTR('<b>Team</b>', '', SD.pool, 'tot');
+    // Every shooter (last page): one line per player, makes/attempts for each shot type the team used
+    const usedTypes = TYPES.filter(t => pool.some(s => s.types.includes(t.id)));
+    const fullTR = (who, sub, shots, cls) => {
+      const t = tally(shots);
+      return `<tr class="${cls}"><td class="tl">${who}${sub ? ` <span class="muted">${esc(sub)}</span>` : ''}</td>` +
+        `<td>${t.m}/${t.a}</td><td><b${t.a && t.a < MIN_SHOTS ? ' class="muted"' : ''}>${pct(t)}</b></td><td>${(t.a / nG).toFixed(1)}</td>` +
+        usedTypes.map(ty => { const k = tally(shots.filter(s => s.types.includes(ty.id))); return `<td>${k.a ? `${k.m}/${k.a}` : '<span class="muted">—</span>'}</td>`; }).join('') + '</tr>';
+    };
+    const fullHead = '<thead><tr><th class="tl">Player</th><th>3PM/3PA</th><th>3P%</th><th>3PA/g</th>' +
+      usedTypes.map(t => `<th>${esc(t.short)}</th>`).join('') + '</tr></thead>';
+    let allRows = SD.rows.map(r => fullTR(`<b>#${esc(r.j)}</b>${playerName(r.j) ? ' ' + esc(playerName(r.j)) : ''}`, playerPos(r.j, r.shots), r.shots, '')).join('');
+    if (!SD.rows.length) allRows = `<tr><td class="tl muted" colspan="${4 + usedTypes.length}">No jersey numbers logged.</td></tr>`;
+    if (SD.unknown.length) allRows += fullTR('No jersey #', '', SD.unknown, 'nj');
+    allRows += fullTR('<b>Team</b>', '', SD.pool, 'tot');
 
     const cols = columns(), ai = cols.findIndex(c => sameFilter(c.f, prefs.filter));
     const data = splitsData(cols, pool), totalA = data[data.length - 1].cells[ai].a;
@@ -2008,7 +2087,7 @@
       const sw = row.zone ? (t ? `<i class="sw" style="background:${t.light}"></i>` : '<i class="sw low"></i>') : '';
       return `<tr class="${row.cls === 'total' ? 'tot' : row.cls === 'group' ? 'grp' : ''}"><td class="tl">${sw}${esc(row.name)}</td>` +
         `<td>${row.cls === 'total' ? '' : (cells[ai].a ? share(cells[ai].a, totalA) : '—')}</td>` +
-        cells.map((c, i) => `<td class="${on(i)}">${c.a ? `<b${c.a < MIN_SHOTS ? ' class="muted"' : ''}>${pct(c)}</b> <span class="n">${c.m}/${c.a}</span>` : '<span class="muted">—</span>'}</td>`).join('') +
+        cells.map((c, i) => `<td class="${on(i)}">${c.a ? `<b${c.a < MIN_SHOTS ? ' class="muted"' : ''}>${pct(c)}</b><span class="m">${c.m}/${c.a}</span>` : '<span class="muted">—</span>'}</td>`).join('') +
         '</tr>';
     }).join('');
 
@@ -2017,7 +2096,15 @@
     const caption = prefs.filter.length ? `<div class="r-cap">Court shows: ${esc(filterName(prefs.filter))}</div>` : '';
     const view = esc(viewLabel());
     const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-    const li = arr => arr.map(x => `<li>${x}</li>`).join('');
+    const rows = gameRows(games, pool), played = rows.filter(x => x.a);
+    const hiG = played.length ? played.reduce((b, x) => (p100(x) > p100(b) ? x : b)) : null;
+    const loG = played.length ? played.reduce((b, x) => (p100(x) < p100(b) ? x : b)) : null;
+    const avgTiles = tile('Made per game', all.a ? (all.m / nG).toFixed(1) : '—', all.a ? `of ${P.perGame.toFixed(1)} attempted` : '') +
+      tile('3P%', pct(all), `${all.m} of ${all.a} threes`) +
+      tile('Points per three', pps(all), all.a ? '3 × 3P%' : '') +
+      (played.length >= 2
+        ? tile('Best game', pct(hiG), `${hiG.g.label} · ${hiG.m} of ${hiG.a}`) + tile('Worst game', pct(loG), `${loG.g.label} · ${loG.m} of ${loG.a}`)
+        : '');
 
     reportEl.innerHTML =
       // Page 1: the numbers at a glance
@@ -2029,18 +2116,25 @@
         `<div class="r-legend">${legend}</div>${caption}</div>` +
         `<div class="r-notes"><h3>How they get their threes</h3>${wayTable}</div></div>` +
       topTable +
-      // Page 2: team tendencies + game by game
+      // Page 2: team averages + tendencies
       `<div class="r-page"><h2 class="r-sec">Team tendencies <span>${view}</span></h2>` +
-        `<div class="r-half"><section><h3>Shot types</h3><ul>${li(teamBullets(P, SD, min))}</ul></section>` +
-        `<section><h3>Heat map</h3><ul>${li(heat.length ? heat : ['No threes logged in these games yet.'])}</ul></section></div>` +
-        `<h2 class="r-sec">Game by game</h2>${gameSection(games, pool)}</div>` +
+        `<section><h3>Averages</h3><div class="r-tiles">${avgTiles}</div></section>` +
+        `<section class="r-defsec"><h3>Shot types</h3>${defRows(teamBullets(P, SD, min))}</section>` +
+        `<section class="r-defsec"><h3>Heat map</h3>${defRows(heat.length ? heat : ['No threes logged in these games yet.'])}</section></div>` +
+      // Page 3: game by game (skipped with fewer than 2 games of threes: it would only repeat page 1)
+      (played.length >= 2
+        ? `<div class="r-page"><h2 class="r-sec">Game by game <span>${view}</span></h2>` +
+          `${gameChart(rows, p100(all))}<h3 class="r-glh">Each game</h3><div class="r-glist">${gameList(rows, P)}</div></div>`
+        : '') +
       // Player pages
-      `<div class="r-page"><h2 class="r-sec">Player tendencies <span>${esc(rangeLabel())}</span></h2>` +
-        (players || '<p class="muted">Type a jersey # when you log shots to get player sections.</p>') +
-        (rest.length ? `<p class="r-rest"><b>Rest of the roster:</b> ${rest.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.</p>` : '') + '</div>' +
+      // (no player page without jersey numbers: the full numbers page says so)
+      (players
+        ? `<div class="r-page"><h2 class="r-sec">Player tendencies <span>${esc(rangeLabel())}</span></h2>${players}` +
+          (rest.length ? `<p class="r-rest"><b>Rest of the roster:</b> ${rest.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.</p>` : '') + '</div>'
+        : '') +
       // Last page: the full tables
-      `<div class="r-page"><h2 class="r-sec">Full numbers</h2>` +
-      `<section><h3>Every shooter · ${esc(rangeLabel())}</h3><table class="r-shooters">${shooterHead}<tbody>${allRows}</tbody></table></section>` +
+      `<div class="r-page r-full"><h2 class="r-sec">Full numbers</h2>` +
+      `<section><h3>Every shooter · ${esc(rangeLabel())} <span class="h3n">· makes/attempts by shot type</span></h3><table class="r-every">${fullHead}<tbody>${allRows}</tbody></table></section>` +
       `<section><h3>Shooting splits · ${view}</h3><table class="r-splits"><thead>${splitHead}</thead><tbody>${splitRows}</tbody></table></section>` +
       `<div class="r-foot">College 3-point line. Zones are colored, and a best zone counted, once there are ${MIN_SHOTS}+ shots. ` +
         `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. A % becomes a bullet only with ${SCOUT.minTeam}+ team ` +
