@@ -39,7 +39,7 @@
     margin: 0 auto;
     padding: 18px 24px 32px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 560px;
+    grid-template-columns: minmax(0, 1fr) 600px;   /* wide enough for every splits column */
     gap: 18px;
     align-items: start;
   }
@@ -64,6 +64,7 @@
   .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 10px; }
   .toolbar .lbl { color: var(--ink-2); font-size: 13px; }
   .toolbar .spacer { flex: 1; }
+  .toolbar .pair { display: inline-flex; align-items: center; gap: 8px; }   /* label and its menu wrap together */
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; padding: 2px; gap: 2px; flex-wrap: wrap; }
   .seg button {
     font: inherit; font-size: 13px; color: var(--ink-2); background: transparent;
@@ -219,7 +220,7 @@
   }
   #tip .t { color: var(--ink-2); }
 
-  @media (max-width: 1040px) {
+  @media (max-width: 1080px) {   /* stack before the court column gets narrower than ~415px */
     .app { grid-template-columns: minmax(0, 1fr); }
     #court { max-height: none; }
   }
@@ -359,8 +360,8 @@
       <button class="btn small edit-only" id="rename-game">Rename</button>
       <button class="btn small edit-only" id="del-game">Delete</button>
       <span class="spacer"></span>
-      <span class="lbl">Stats from</span>
-      <select id="range" class="inline" aria-label="How many recent games to include"></select>
+      <span class="pair"><span class="lbl">Stats from</span>
+      <select id="range" class="inline" aria-label="How many recent games to include"></select></span>
     </div>
     <div class="toolbar">
       <span class="lbl">Show:</span>
@@ -397,6 +398,7 @@
       The Show buttons combine, e.g. <b>Off screen</b> + <b>Transition</b> = transition threes off a screen.
       Screen threes sort themselves: <b>Pull-up</b> + <b>Off screen</b> = <b>On-ball screen</b>, <b>Catch &amp; shoot</b> + <b>Off screen</b> = <b>Off-ball screen</b>.
       For a dribble handoff, check <b>Handoff</b> plus <b>Catch &amp; shoot</b> or <b>Pull-up</b>.
+      When the screener pops out for the three, check <b>Pick &amp; pop</b> (not Off screen).
       Click a player in <b>Top 3PT shooters</b> to see just their chart.
     </div>
     <div class="hint edit-only" id="key-hint"></div>
@@ -534,17 +536,22 @@
     { id: 'screen', name: 'Off screen',    short: 'Screen',  key: 's' },
     { id: 'trans',  name: 'Transition',    short: 'Trans',   key: 't' },
     { id: 'dho',    name: 'Handoff',       short: 'DHO',     key: 'd' },   // dribble handoff; check C&S or Pull-up too
+    { id: 'pop',    name: 'Pick & pop',    short: 'Pop',     key: 'k' },   // the screener pops out after a ball screen
   ];
 
   // Screen threes are sorted automatically from the boxes checked above (no extra clicks):
   //   Pull-up + Off screen        = On-ball screen   (ball screen / pick-and-roll)
   //   Catch & shoot + Off screen  = Off-ball screen
   // (Catch & shoot and Pull-up can't both be checked, so a screen three is always one or the other.)
+  // A screener popping out for the three is Pick & pop, not Off screen, so it never lands in Off-ball screen.
   const SCREEN_SPLITS = [
     { id: 'onball',  name: 'On-ball screen',  needs: ['drib', 'screen'] },
     { id: 'offball', name: 'Off-ball screen', needs: ['cs', 'screen'] },
   ];
-  const EXCLUSIVE = ['cs', 'drib'];
+  // Boxes that can't be checked together: checking one unchecks the others in its group.
+  const EXCLUSIVE = [['cs', 'drib'], ['screen', 'pop']];
+  // Checking the first box also checks the second, unless C&S or Pull-up is already checked (pops are almost always C&S).
+  const ALSO_CHECK = { pop: 'cs' };
 
   // Where "Copy link" links open. The tracker has to be uploaded there first (see the Send to a coach card).
   const LINK_BASE = 'https://andywang-27.github.io/3ptscouting/';
@@ -943,7 +950,9 @@
     const set = new Set(prefs.types);
     if (on) {
       set.add(id);
-      if (EXCLUSIVE.includes(id)) EXCLUSIVE.forEach(x => { if (x !== id) set.delete(x); });   // C&S or pull-up, not both
+      EXCLUSIVE.forEach(g => { if (g.includes(id)) g.forEach(x => { if (x !== id) set.delete(x); }); });   // e.g. C&S or pull-up, not both
+      const extra = ALSO_CHECK[id];
+      if (extra && !EXCLUSIVE.some(g => g.includes(extra) && g.some(x => set.has(x)))) set.add(extra);
     } else set.delete(id);
     prefs.types = ordered([...set]);
     savePrefs(); syncPopup(); refocus();
@@ -1481,7 +1490,7 @@
   }
 
   // CSV column for each shot type (a new type with no entry here uses its id as the column name).
-  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition', dho: 'handoff' };
+  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition', dho: 'handoff', pop: 'pick_and_pop' };
   const TYPE_COL_OLD = { drib: ['off_dribble'] };   // older files used these names
   const typeCol = id => TYPE_COL[id] || id;
   // on_ball_screen / off_ball_screen are worked out from the type boxes, so Open file doesn't need them.
@@ -1729,6 +1738,12 @@
     ...TYPES.filter(t => !['cs', 'drib', 'screen'].includes(t.id)).map(t => ({ id: t.id, name: t.name, test: s => s.types.includes(t.id) })),
   ];
   const NONE = { m: 0, a: 0 };
+  // Who takes a kind of three most: "#33 Name 3/5, #14 1/3"
+  const topTakers = (shots, n = 2) => {
+    const by = new Map();
+    shots.forEach(s => { if (!s.jersey) return; const t = by.get(s.jersey) || { j: s.jersey, m: 0, a: 0 }; t.a++; if (s.made) t.m++; by.set(s.jersey, t); });
+    return [...by.values()].sort((p, q) => q.a - p.a || q.m - p.m).slice(0, n).map(t => `${esc(playerLabel(t.j))} ${t.m}/${t.a}`).join(', ');
+  };
   function profileOf(shots, nG) {
     const by = f => tally(shots.filter(f));
     const P = { ...tally(shots), shots, nG, perGame: shots.length / nG };
@@ -1816,6 +1831,11 @@
       const how = [hc.a ? `catch & shoot ${hc.m}/${hc.a}` : '', hd.a ? `pull-up ${hd.m}/${hd.a}` : ''].filter(Boolean).join(', ');
       out.push(`<b>Handoffs (DHO):</b> ${share(ho.a, P.a)} of threes, ${fmt(ho)}${how ? `: ${how}` : ''}.`);
     }
+    const pop = way(P, 'pop');
+    if (pop.a) {
+      const who = topTakers(P.shots.filter(s => s.types.includes('pop')));
+      out.push(`<b>Pick & pop:</b> ${share(pop.a, P.a)} of threes, ${fmt(pop)}${who ? `. Who pops: ${who}` : ''}.`);
+    }
     if (P.tagged) out.push(`<b>Open vs contested:</b> ${share(P.open.a, P.tagged)} of tagged threes were open. ` +
       `Open ${P.open.a ? fmt(P.open) : '—'}, contested ${P.cont.a ? fmt(P.cont) : '—'}.`);
     const best = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a >= min).sort((p, q) => p100(q) - p100(p))[0];
@@ -1846,6 +1866,12 @@
     if (ho.a >= min) {
       if (isGood(ho)) add(ho.m, `<b>Handoffs (DHO):</b> ${sh(ho)} of their threes, ${fmt(ho)}. Go over the top of every handoff, never under; the passer's defender stays up to bump the catch, or switch it. Deny the handoff when you can.`);
       else if (isPoor(ho)) add(0.5, `<b>Handoffs (DHO):</b> only ${fmt(ho)}. OK to go under the handoff and take away the drive.`);
+    }
+    const pop = way(P, 'pop');
+    if (pop.a >= min) {
+      const who = topTakers(P.shots.filter(s => s.types.includes('pop')));
+      if (isGood(pop)) add(pop.m, `<b>Pick & pop:</b> ${sh(pop)} of their threes, ${fmt(pop)}${who ? ` (${who})` : ''}. No deep drop against the popper; the screener's defender stays up and recovers out, or switch.`);
+      else if (isPoor(pop)) add(0.5, `<b>Pick & pop:</b> only ${fmt(pop)}. OK to drop and help on the ball handler.`);
     }
     const manyOpen = P.tagged >= min && P.open.a / P.tagged >= 0.65 && isGood(P.open);
     const openNote = manyOpen ? ` ${share(P.open.a, P.tagged)} of their tagged threes were open, and they hit ${fmt(P.open)} of those.` : '';
@@ -1901,6 +1927,8 @@
       if (tr.a) bits.push(`${tr.m}/${tr.a} in transition`);
       const ho = way(G, 'dho');
       if (ho.a) bits.push(`${ho.m}/${ho.a} off handoffs`);
+      const pop = way(G, 'pop');
+      if (pop.a) bits.push(`${pop.m}/${pop.a} on pops`);
       const bz = bestZone(G);
       if (bz && bz.m) bits.push(`best spot ${lower(bz.z.name)} ${bz.m}/${bz.a}`);
       if (G.tagged) bits.push(`${share(G.open.a, G.tagged)} open`);
@@ -1912,7 +1940,7 @@
   // One player's section: role, tendencies and up to SCOUT.keys "defend" keys.
   function playerSection(r, court, games) {
     const nG = games.length, P = profileOf(r.shots, nG), min = SCOUT.minPlayer;
-    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho');
+    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop');
     const habit = t => t.a >= 3 && t.a / P.a * 100 >= SCOUT.habit;
     const roles = [];
     if (cs.a + dr.a >= min && cs.a / (cs.a + dr.a) >= 0.7) roles.push('Spot-up shooter');
@@ -1920,6 +1948,7 @@
     if (habit(off)) roles.push('Shooter off screens');
     if (habit(on)) roles.push('Pick-and-roll shooter');
     if (habit(ho)) roles.push('Handoff shooter');
+    if (habit(pop)) roles.push('Pick-and-pop shooter');
     if (habit(tr)) roles.push('Transition shooter');
     if (P.corner.a >= 3 && P.corner.a / P.a >= 0.5) roles.push('Corner specialist');
     roles.push(P.perGame >= 5 ? 'High volume' : P.perGame >= 2.5 ? 'Regular volume' : 'Low volume');
@@ -1958,6 +1987,10 @@
     if (ho.a >= min) {
       if (isGood(ho)) add(ho.m * 10, `<b>Handoffs:</b> ${fmt(ho)}. Go over the top, never under; bump the catch or switch.`);
       else if (isPoor(ho)) add(5, `<b>Handoffs:</b> only ${fmt(ho)}. Can go under the handoff.`);
+    }
+    if (pop.a >= min) {
+      if (isGood(pop)) add(pop.m * 10, `<b>Pick & pop:</b> ${fmt(pop)}. On ball screens, the defender can't drop; stay up and recover out, or switch.`);
+      else if (isPoor(pop)) add(5, `<b>Pick & pop:</b> only ${fmt(pop)}. OK to drop and help on the ball.`);
     }
     if (cs.a >= min) {
       if (isGood(cs)) add(cs.m * 9, `<b>Catch & shoot:</b> ${fmt(cs)}. Stay attached; high-hand closeouts, no help off.`);
@@ -2118,7 +2151,7 @@
   // ---------- Copy link: the games travel inside the link, after the "#" ----------
   // Browsers never send the part after "#" to the website, so the data only exists in the link itself.
   // Link format v1 (keep TYPES / DEFENSE / POSITIONS / ZONES in this order, or older links will read wrong;
-  // new types are appended, e.g. Handoff is bit 16, so links made before it still read the same):
+  // new types are appended, e.g. Handoff is bit 16 and Pick & pop bit 32, so links made before them still read the same):
   //   { v: 1, team, made, games: [label, ...], roster: { jersey: [name, pos] },
   //     shots: [[game#, jersey, zone#, made, typeBits, defense#, position#, x, y], ...] }
   // (These are function declarations so the start-up code above can use them.)
