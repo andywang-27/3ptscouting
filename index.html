@@ -1,0 +1,2195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3PT Shot Tracker</title>
+<style id="app-css">
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --hair: #e7e7e7;
+    --border: rgba(11, 11, 11, 0.10);
+    --hover: rgba(11, 11, 11, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --hair: #303030;
+      --border: rgba(255, 255, 255, 0.10);
+      --hover: rgba(255, 255, 255, 0.06);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  .app {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 18px 24px 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 560px;
+    gap: 18px;
+    align-items: start;
+  }
+  header { grid-column: 1 / -1; display: flex; align-items: end; gap: 24px; flex-wrap: wrap; }
+  header .who { flex: 1; min-width: 260px; }
+  #team {
+    font-family: inherit; font-size: 26px; font-weight: 650; line-height: 1.2;
+    color: var(--ink); background: transparent;
+    border: 0; border-bottom: 2px solid transparent;
+    padding: 2px 0; width: 100%; max-width: 560px; outline: none;
+  }
+  #team:hover { border-bottom-color: var(--hair); }
+  #team:focus { border-bottom-color: var(--ink-2); }
+  #team::placeholder { color: var(--ink-2); opacity: .7; }
+  .sub { color: var(--ink-2); margin-top: 2px; }
+  .headline { text-align: right; }
+  .headline .big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .headline .sm { color: var(--ink-2); font-size: 12px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+  .court-card { padding: 12px; }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 10px; }
+  .toolbar .lbl { color: var(--ink-2); font-size: 13px; }
+  .toolbar .spacer { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+  .seg button {
+    font: inherit; font-size: 13px; color: var(--ink-2); background: transparent;
+    border: 0; border-radius: 7px; padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  .chk { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; cursor: pointer; margin-left: auto; }
+
+  #court {
+    display: block; width: 100%; height: auto;
+    max-height: calc(100vh - 360px); min-height: 360px;
+    user-select: none; -webkit-user-select: none;
+  }
+  .zone { cursor: crosshair; outline: none; }
+
+  .legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 10px 4px 0; font-size: 12px; color: var(--ink-2); }
+  .legend .item { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .item b { color: var(--ink); font-weight: 500; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--border); }
+  .legend .sw.low { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+  .legend .gap { width: 1px; height: 14px; background: var(--hair); }
+  .hint { color: var(--ink-2); font-size: 12px; margin: 6px 4px 0; }
+  kbd {
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ink-2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px;
+  }
+
+  aside { display: flex; flex-direction: column; gap: 14px; }
+  aside .card { padding: 14px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+  .card-head .right { display: flex; align-items: center; gap: 8px; }
+  h2 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin: 0; white-space: nowrap; }
+  .card-head .note { font-size: 12px; color: var(--ink-2); text-align: right; }
+
+  table.splits, table.shooters { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .splits th, .shooters th {
+    font-size: 11px; font-weight: 600; color: var(--ink-2); text-align: right;
+    padding: 6px 5px; border-bottom: 1px solid var(--hair); line-height: 1.2; vertical-align: bottom;
+  }
+  table.splits th, table.splits td { padding-left: 3px; padding-right: 3px; }
+  table.splits td:first-child { padding-right: 6px; }
+  .splits th { cursor: pointer; }
+  .splits th:first-child, .shooters th:first-child, .shooters th.tl { text-align: left; cursor: default; }
+  .splits th:not(:first-child):hover { color: var(--ink); }
+  .splits td, .shooters td { text-align: right; padding: 5px; border-top: 1px solid var(--hair); vertical-align: middle; }
+  .splits td:first-child { text-align: left; white-space: nowrap; }
+  .splits td b, .shooters td b { display: block; font-weight: 600; }
+  .splits td .ma, .shooters td .sm { display: block; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+  .splits td .na { color: var(--ink-2); }
+  .splits td .fq { display: block; font-size: 11px; color: var(--ink-2); font-weight: 400; }
+  .splits td .fq.ind { padding-left: 17px; }
+  .splits .active { background: var(--hover); }
+  .splits th.active { color: var(--ink); }
+  .splits tr.group td { border-top: 2px solid var(--hair); }
+  .splits tr.total td { font-weight: 600; }
+  .zsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; box-shadow: inset 0 0 0 1px var(--border); }
+
+  .shooters td { vertical-align: top; padding: 7px 5px; }
+  .shooters td.pl { text-align: left; white-space: nowrap; }
+  .shooters td.tend { text-align: left; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+  .shooters td.tend b { display: inline; color: var(--ink); font-weight: 500; }
+  .shooters tr.row { cursor: pointer; }
+  .shooters tr.row:hover td { background: var(--hover); }
+  .shooters tr.sel td { background: var(--hover); }
+  .shooters tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
+  .shooters .rk { display: inline-block; width: 16px; color: var(--ink-2); font-size: 12px; }
+  .shooters .jn { font-weight: 650; }
+  .shooters .ps { color: var(--ink-2); font-size: 12px; margin-left: 5px; }
+  .shooters .nm {
+    display: block; margin-left: 16px; border: 0; background: none; padding: 0; cursor: pointer;
+    font: inherit; font-size: 12px; color: var(--ink-2); text-align: left;
+  }
+  .shooters .nm:hover { color: var(--ink); text-decoration: underline; }
+  .shooters tr.team td { border-top: 2px solid var(--hair); }
+  .shooters tr.nojersey td { color: var(--ink-2); }
+  .linkbtn { border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; padding: 8px 0 0; text-decoration: underline; }
+  .linkbtn:hover { color: var(--ink); }
+
+  #log { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; }
+  #log li { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-top: 1px solid var(--hair); font-size: 13px; }
+  #log li:first-child { border-top: 0; }
+  #log li:hover { background: var(--hover); }
+  #log .res { width: 64px; font-weight: 600; flex: none; }
+  #log .zn { width: 104px; flex: none; }
+  #log .tg { flex: 1; color: var(--ink-2); font-size: 12px; }
+  #log .gm { color: var(--ink-2); font-size: 12px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #log button { border: 0; background: transparent; color: var(--ink-2); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 5px; }
+  #log button:hover { color: var(--ink); background: var(--hover); }
+  .empty { color: var(--ink-2); font-size: 13px; padding: 6px 2px; }
+
+  .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  select, button.btn {
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+  }
+  select { width: 100%; margin-bottom: 8px; }
+  select.inline { width: auto; max-width: 240px; margin: 0; padding: 4px 8px; font-size: 13px; }
+  button.btn { cursor: pointer; flex: 1; white-space: nowrap; }
+  button.btn.small { flex: none; padding: 4px 10px; font-size: 12px; }
+  button.btn:hover:not(:disabled) { background: var(--hover); }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  button.primary:hover:not(:disabled) { background: var(--ink); opacity: .88; }
+
+  #logger {
+    position: fixed; z-index: 20; width: 268px; display: none;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 12px;
+  }
+  #logger .lg-title { font-weight: 650; margin-bottom: 2px; display: flex; align-items: center; justify-content: space-between; }
+  #logger .lg-title button { border: 0; background: transparent; color: var(--ink-2); font-size: 18px; cursor: pointer; line-height: 1; }
+  #logger .lg-sub { color: var(--ink-2); font-size: 12px; }
+  #logger .lg-sec { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin: 10px 0 3px; }
+  #logger .lg-sec span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  #logger label { display: flex; align-items: center; gap: 8px; padding: 3px 2px; cursor: pointer; }
+  #logger label input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+  #logger label kbd { margin-left: auto; }
+  #logger .lg-auto { margin: 4px 0 0; padding: 4px 8px; border-radius: 6px; background: var(--hover); font-size: 12px; font-weight: 600; }
+  .jrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  #lg-jersey {
+    width: 54px; font: inherit; font-size: 17px; font-weight: 650; text-align: center;
+    color: var(--ink); background: var(--surface);
+    border: 1.5px solid var(--ink-2); border-radius: 8px; padding: 3px 4px;
+  }
+  #lg-jersey:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--hover); }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chips button {
+    font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chips button:hover { background: var(--hover); }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  #lg-jchips button { padding: 4px 6px; font-size: 12.5px; }
+  .chips button kbd { font-size: 10px; padding: 1px 4px; color: inherit; border-color: currentColor; opacity: .55; }
+  .lg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .lg-btns button {
+    font: inherit; font-weight: 650; padding: 10px 0; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .lg-btns .made { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .lg-btns .miss { background: var(--surface); color: var(--ink); }
+  .lg-btns kbd { color: inherit; border-color: currentColor; opacity: .6; }
+
+  #tip {
+    position: fixed; pointer-events: none; z-index: 30; display: none;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap;
+  }
+  #tip .t { color: var(--ink-2); }
+
+  @media (max-width: 1040px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    #court { max-height: none; }
+  }
+  .tbl-scroll { overflow-x: auto; }   /* wide tables scroll sideways on a phone instead of stretching the page */
+  @media (max-width: 600px) {
+    .app { padding: 12px 10px 24px; gap: 12px; }
+    .court-card, aside .card { padding: 10px; }
+    #court { min-height: 0; }
+    header .headline { text-align: left; }
+  }
+
+  /* ---------- Read-only copy made with "Share file" ---------- */
+  .shared-only { display: none; }
+  body.shared .shared-only { display: block; }
+  body.shared .edit-only { display: none !important; }
+  body.shared .zone { cursor: pointer; }
+  body.shared #team { pointer-events: none; }
+  .shooters span.nm { pointer-events: none; }
+  .link-out {
+    display: block; width: 100%; margin-top: 10px; padding: 6px 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--ink); background: var(--page); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .link-out[hidden] { display: none; }
+  #link-note { margin: 6px 0 0; }
+  #shared-banner { grid-column: 1 / -1; padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
+  #shared-banner b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Coach report: only shows when printing / saving as PDF ---------- */
+  #report { display: none; }
+  @media print {
+    @page {
+      size: letter; margin: 0.45in;
+      @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt sans-serif; color: #888888; }
+    }
+    html, body { background: #ffffff !important; }
+    body > :not(#report) { display: none !important; }
+    #report {
+      display: block; color: #191919; background: #ffffff;
+      font: 9.5pt/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+  }
+  #report .muted { color: #666666; }
+  #report .r-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #191919; padding-bottom: 6px; }
+  #report .r-title { font-size: 20pt; font-weight: 700; line-height: 1.1; }
+  #report .r-sub { color: #666666; font-size: 10pt; margin-top: 3px; }
+  #report .r-date { color: #666666; font-size: 9pt; white-space: nowrap; }
+  #report .r-games { color: #666666; font-size: 8.5pt; margin: 6px 0 10px; }
+  #report .r-tiles { display: flex; gap: 8px; margin-bottom: 12px; }
+  #report .r-tile { flex: 1 1 0; border: 1px solid #e0e0e0; border-radius: 8px; padding: 6px 10px; }
+  #report .r-tile .l { font-size: 8pt; color: #666666; }
+  #report .r-tile .v { font-size: 16pt; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  #report .r-tile .s { font-size: 7.5pt; color: #666666; }
+  #report .r-row { display: flex; gap: 18px; align-items: flex-start; break-inside: avoid; }
+  #report .r-court { flex: 0 0 53%; }
+  #report .r-court svg { display: block; width: 100%; height: auto; }
+  #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 7.5pt; color: #666666; margin-top: 4px; }
+  #report .r-cap { font-size: 7.5pt; color: #666666; margin-top: 3px; }
+  #report .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(11,11,11,.15); }
+  #report .sw.low { background: #ffffff; box-shadow: inset 0 0 0 1.2px #999999; }
+  #report .r-notes { flex: 1; min-width: 0; }
+  #report h3 { font-size: 8pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 14px 0 5px; }
+  #report .r-notes h3:first-child { margin-top: 0; }
+  #report ul { margin: 0; padding-left: 14px; }
+  #report li { margin-bottom: 4px; }
+  #report section { break-inside: avoid; }
+  #report table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #report th { font-size: 7.5pt; font-weight: 600; color: #666666; text-align: right; padding: 3px 5px; border-bottom: 1px solid #191919; vertical-align: bottom; }
+  #report td { text-align: right; padding: 3px 5px; border-top: 1px solid #e7e7e7; vertical-align: top; }
+  #report .tl { text-align: left; }
+  #report td.tl:first-child { white-space: nowrap; }
+  #report table.r-splits { font-size: 9pt; }
+  #report table.r-splits td { white-space: nowrap; padding-left: 3px; padding-right: 3px; }
+  #report td .m { display: block; font-size: 7.5pt; color: #666666; }
+  #report td .n { font-size: 7.5pt; color: #666666; }
+  #report td b { font-weight: 650; }
+  #report tr.grp td { border-top: 1.5px solid #cccccc; }
+  #report tr.tot td { border-top: 1.5px solid #191919; font-weight: 650; }
+  #report tr.nj td { color: #666666; }
+  #report .on { background: #f2f2f2; }
+  #report .r-foot { margin-top: 10px; font-size: 7.5pt; color: #666666; }
+  #report .r-page { break-before: page; }
+  #report h2.r-sec {
+    font-size: 13pt; font-weight: 700; color: #191919; text-transform: none; letter-spacing: 0; white-space: normal;
+    margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid #191919;
+  }
+  #report * + h2.r-sec { margin-top: 16px; }
+  #report h2.r-sec span { font-size: 9pt; font-weight: 400; color: #666666; margin-left: 6px; }
+  #report .r-plan { margin-top: 12px; padding: 8px 12px 6px; border: 1px solid #e0e0e0; border-left: 4px solid #191919; border-radius: 6px; break-inside: avoid; }
+  #report .r-plan h3 { margin-top: 0; color: #191919; }
+  #report .r-plan ol { margin: 0 0 4px; padding-left: 18px; }
+  #report .r-plan ol li { margin-bottom: 5px; }
+  #report .r-people { border-top: 1px solid #e7e7e7; padding-top: 5px; margin-top: 4px; list-style: none; padding-left: 0; }
+  #report .r-people li { margin-bottom: 3px; }
+  #report .r-two { display: flex; gap: 18px; align-items: flex-start; }
+  #report .r-two > div:first-child { flex: 0 0 46%; }
+  #report .r-two > div:last-child { flex: 1; min-width: 0; }
+  #report .r-player { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid #d6d6d6; break-inside: avoid; }
+  #report .r-player:first-of-type { border-top: 0; padding-top: 2px; }
+  #report .r-player .mini { flex: 0 0 2.25in; }
+  #report .r-player .mini svg { display: block; width: 100%; height: auto; }
+  #report .r-player .info { flex: 1; min-width: 0; }
+  #report .r-player .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  #report .r-player .pn { font-size: 12pt; font-weight: 700; }
+  #report .r-player .pp { font-size: 9pt; color: #666666; margin-left: 4px; }
+  #report .r-player .ps { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #report .r-player .pr { font-size: 8.5pt; color: #666666; margin-top: 1px; }
+  #report .r-player h4 { font-size: 7.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 6px 0 2px; }
+  #report .r-player li { margin-bottom: 2px; }
+  #report ul.keys { list-style: none; padding-left: 0; }
+  #report ul.keys li { padding-left: 12px; position: relative; }
+  #report ul.keys li::before { content: "\25B8"; position: absolute; left: 0; color: #191919; }
+  #report .r-rest { margin-top: 8px; font-size: 8.5pt; }
+  #report .r-ways td:first-child { white-space: nowrap; }
+</style>
+</head>
+<body class="viz-root">
+<noscript><p style="padding:24px;font:16px sans-serif">Open this file in Chrome, Safari or Edge to see the shot chart.</p></noscript>
+<div class="app">
+  <header>
+    <div class="who">
+      <input id="team" type="text" placeholder="Team name" autocomplete="off" spellcheck="false" aria-label="Team name">
+      <div class="sub" id="sub">College 3-point line &middot; tap anywhere beyond the arc to log a three.</div>
+    </div>
+    <div class="headline">
+      <div class="big" id="head-pct">&mdash;</div>
+      <div class="sm" id="head-sub">No threes logged yet</div>
+    </div>
+  </header>
+  <div class="card shared-only" id="shared-banner"></div>
+
+  <main class="card court-card">
+    <div class="toolbar">
+      <span class="lbl edit-only">Logging to</span>
+      <select id="game-sel" class="inline edit-only" aria-label="Game new shots go into"></select>
+      <button class="btn small edit-only" id="new-game">+ New game</button>
+      <button class="btn small edit-only" id="rename-game">Rename</button>
+      <button class="btn small edit-only" id="del-game">Delete</button>
+      <span class="spacer"></span>
+      <span class="lbl">Stats from</span>
+      <select id="range" class="inline" aria-label="How many recent games to include"></select>
+    </div>
+    <div class="toolbar">
+      <span class="lbl">Show:</span>
+      <div class="seg" id="filter" aria-label="Shot types to show (combine as many as you like)"></div>
+      <div class="seg" id="split-filter" aria-label="Screen threes: on-ball or off-ball"></div>
+      <label class="chk"><input type="checkbox" id="show-shots" checked> Show shots</label>
+    </div>
+    <div class="toolbar">
+      <span class="lbl">Filter:</span>
+      <select id="f-jersey" class="inline" aria-label="Player filter"></select>
+      <select id="f-pos" class="inline" aria-label="Position filter"></select>
+      <select id="f-def" class="inline" aria-label="Defense filter"></select>
+      <button class="btn small" id="clear-filters">Clear filters</button>
+    </div>
+    <svg id="court" viewBox="-14 -14 528 498" role="group" aria-label="College basketball half court. Tap beyond the arc to log a three.">
+      <defs>
+        <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line id="hatch-line" x1="0" y1="0" x2="0" y2="9" stroke-width="1.5"/>
+        </pattern>
+      </defs>
+      <rect id="floor" x="0" y="0" width="500" height="470"/>
+      <path id="inside" fill="url(#hatch)"/>
+      <g id="zones"></g>
+      <g id="lines" fill="none" stroke-width="2" pointer-events="none"></g>
+      <path id="arc3" fill="none" stroke-width="3" pointer-events="none"/>
+      <g id="dots" pointer-events="none"></g>
+      <path id="hover" fill="none" stroke-width="3" stroke-linejoin="round" pointer-events="none"/>
+      <g id="labels" pointer-events="none" text-anchor="middle"
+         font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"></g>
+      <g id="marks" pointer-events="none" fill="none" stroke-width="2.5"></g>
+    </svg>
+    <div class="legend" id="legend"></div>
+    <div class="hint">
+      The Show buttons combine, e.g. <b>Off screen</b> + <b>Transition</b> = transition threes off a screen.
+      Screen threes sort themselves: <b>Pull-up</b> + <b>Off screen</b> = <b>On-ball screen</b>, <b>Catch &amp; shoot</b> + <b>Off screen</b> = <b>Off-ball screen</b>.
+      Click a player in <b>Top 3PT shooters</b> to see just their chart.
+    </div>
+    <div class="hint edit-only" id="key-hint"></div>
+  </main>
+
+  <aside>
+    <section class="card">
+      <div class="card-head"><h2>Top 3PT shooters</h2>
+        <div class="right"><span class="note" id="shooters-note"></span><button class="btn small" id="copy-shooters" title="Copy as a table to paste into Word, Docs or Excel">Copy</button></div>
+      </div>
+      <div class="tbl-scroll"><table class="shooters">
+        <thead><tr><th>Player</th><th>3PT</th><th class="tl">Tendencies</th></tr></thead>
+        <tbody id="shooters"></tbody>
+      </table></div>
+      <button class="linkbtn" id="toggle-shooters" hidden></button>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Shooting splits</h2>
+        <div class="right"><span class="note" id="splits-note"></span><button class="btn small" id="copy-splits" title="Copy as a table to paste into Word, Docs or Excel">Copy</button></div>
+      </div>
+      <div class="tbl-scroll"><table class="splits">
+        <thead><tr id="splits-head"></tr></thead>
+        <tbody id="splits"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 id="log-title">Shot log</h2><button class="btn small edit-only" id="undo">Undo</button></div>
+      <ol id="log"></ol>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 id="send-title">Send to a coach</h2></div>
+      <div class="row-btns">
+        <button class="btn primary" id="pdf">PDF report</button>
+        <button class="btn edit-only" id="link">Copy link</button>
+        <button class="btn edit-only" id="share">Share file</button>
+        <button class="btn" id="png">PNG</button>
+      </div>
+      <input id="link-out" class="link-out edit-only" type="text" readonly hidden aria-label="Link to send">
+      <div class="hint" id="link-note" hidden></div>
+      <div class="hint" id="send-hint" style="margin:8px 0 0"></div>
+    </section>
+
+    <section class="card edit-only">
+      <div class="card-head"><h2>Teams</h2></div>
+      <select id="teams" aria-label="Saved teams"></select>
+      <div class="row-btns">
+        <button class="btn" id="new-team">New team</button>
+        <button class="btn" id="del-team">Delete team</button>
+      </div>
+      <div class="hint" id="save-hint" style="margin:8px 0 0"></div>
+      <div class="row-btns" style="margin-top:12px">
+        <button class="btn primary" id="csv">Save file</button>
+        <button class="btn" id="open">Open file</button>
+      </div>
+      <div class="hint" style="margin:8px 0 0">
+        <b>Save file</b> downloads this team (every game) as a .csv that opens in Excel/Sheets.
+        <b>Open file</b> loads a saved .csv back in.
+        <b>Copy</b> buttons paste a table straight into a scouting report.
+      </div>
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </section>
+  </aside>
+</div>
+
+<div id="logger" role="dialog" aria-label="Log a shot">
+  <div class="lg-title"><span id="lg-zone">Zone</span><button id="lg-close" aria-label="Cancel">&times;</button></div>
+  <div class="lg-sub" id="lg-game"></div>
+  <div class="lg-sec">Jersey # <span>&middot; just type the number</span></div>
+  <div class="jrow">
+    <input id="lg-jersey" type="text" inputmode="numeric" maxlength="2" placeholder="#" autocomplete="off" aria-label="Jersey number">
+    <div class="chips" id="lg-jchips"></div>
+  </div>
+  <div class="lg-sec">Shot type <span>&middot; check all that apply</span></div>
+  <div id="lg-types"></div>
+  <div class="lg-auto" id="lg-auto" hidden></div>
+  <div class="lg-sec">Defense</div>
+  <div class="chips" id="lg-def"></div>
+  <div class="lg-sec">Position <span>&middot; fills in from the jersey #</span></div>
+  <div class="chips" id="lg-pos"></div>
+  <div class="lg-btns">
+    <button class="made" id="lg-made">Made <kbd>M</kbd></button>
+    <button class="miss" id="lg-miss">Missed <kbd>X</kbd></button>
+  </div>
+</div>
+<div id="tip"></div>
+<div id="report" aria-hidden="true"></div>
+
+<!-- Empty here. "Share file" puts the shared games in this tag of the copy it downloads. -->
+<script id="shared" type="application/json">null</script>
+<script>
+(async () => {
+  // A clean copy of this page as loaded, for "Share file". It has to be taken before anything changes the page.
+  // Only our own <style> is taken from <head>, so styles a browser extension adds don't go to the coach.
+  const SOURCE = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>3PT Shot Tracker</title>\n' +
+    document.getElementById('app-css').outerHTML + '\n</head>\n' +
+    '<body class="viz-root">' + document.body.innerHTML + '</body>\n</html>\n';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = s => document.querySelector(s);
+
+  // Read-only shared view: the games come from the page itself (Share file) or from the link (Copy link, after "#d=").
+  // The browser's saved data is never read or written there.
+  const IS_LINK = location.hash.startsWith('#d=');
+  let SHARED = (() => {
+    try { const d = JSON.parse($('#shared').textContent); return d && typeof d === 'object' && Array.isArray(d.shots) ? d : null; }
+    catch { return null; }
+  })();
+  if (SHARED || IS_LINK) document.body.classList.add('shared');
+
+  // ======================================================================
+  // SETTINGS YOU MIGHT WANT TO CHANGE
+  // ======================================================================
+
+  // Heat-map color ranges, in 3PT%. A zone's color comes from that zone's own %:
+  //   Cold < 25  <= Below avg < 30  <= Average < 35  <= Good < 40  <= Hot
+  const BANDS = [25, 30, 35, 40];
+
+  // A zone stays uncolored until it has at least this many shots (small samples mislead).
+  // Also used for a player's "Best" zone.
+  const MIN_SHOTS = 3;
+
+  // How many players the "Top 3PT shooters" table shows before "Show all".
+  const TOP_N = 5;
+
+  // Shot-type checkboxes. Any combination can be checked on a shot.
+  // (Pull-up keeps the id 'drib' so files and shots saved earlier still load.)
+  const TYPES = [
+    { id: 'cs',     name: 'Catch & shoot', short: 'C&S',     key: 'c' },
+    { id: 'drib',   name: 'Pull-up',       short: 'Pull-up', key: 'p' },
+    { id: 'screen', name: 'Off screen',    short: 'Screen',  key: 's' },
+    { id: 'trans',  name: 'Transition',    short: 'Trans',   key: 't' },
+  ];
+
+  // Screen threes are sorted automatically from the boxes checked above (no extra clicks):
+  //   Pull-up + Off screen        = On-ball screen   (ball screen / pick-and-roll)
+  //   Catch & shoot + Off screen  = Off-ball screen
+  // (Catch & shoot and Pull-up can't both be checked, so a screen three is always one or the other.)
+  const SCREEN_SPLITS = [
+    { id: 'onball',  name: 'On-ball screen',  needs: ['drib', 'screen'] },
+    { id: 'offball', name: 'Off-ball screen', needs: ['cs', 'screen'] },
+  ];
+  const EXCLUSIVE = ['cs', 'drib'];
+
+  // Where "Copy link" links open. The tracker has to be uploaded there first (see the Send to a coach card).
+  const LINK_BASE = 'https://andywang-27.github.io/3ptscouting/';
+
+  // Defense on the shot: pick one (or leave blank).
+  const DEFENSE = [
+    { id: 'open',      name: 'Open',      key: 'o' },
+    { id: 'contested', name: 'Contested', key: 'h' },
+  ];
+
+  // Positions: pick one (or leave blank). Remembered per jersey number.
+  const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
+
+  // Choices in the "Stats from: Last N games" menu (only ones smaller than your game count show up).
+  const LAST_N_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30];
+
+  // Scouting report (PDF) wording. Hot / good / poor use the BANDS above (40%+ hot, 35%+ good, under 30% poor).
+  // A % only turns into a bullet or a "how to defend" key when it rests on enough threes.
+  const SCOUT = {
+    minTeam: 8,      // team: threes of one kind (a shot type or a zone) needed before calling it out
+    minPlayer: 5,    // player: the same, for one player
+    playerMin: 5,    // threes a player needs before being called "must guard"
+    habit: 25,       // a shot type counts toward a player's role when it's at least this % of their threes
+    lean: 60,        // "favors the left/right side" when at least this % of wing + corner threes are on one side
+    keys: 3,         // most "how to defend" keys for the team and for each player (scouting reports stick to about 3)
+  };
+
+  // ======================================================================
+
+  // Colors: diverging blue (cold) <-> gray <-> red (hot), checked for colorblind safety.
+  const TONES = [
+    { id: 'cold',  name: 'Cold',      light: '#1b64be', dark: '#6aabf1', inkL: '#ffffff', inkD: '#0b0b0b' },
+    { id: 'below', name: 'Below avg', light: '#84b9f3', dark: '#1757ac', inkL: '#0b0b0b', inkD: '#ffffff' },
+    { id: 'avg',   name: 'Average',   light: '#e4e4e4', dark: '#303030', inkL: '#191919', inkD: '#efefef' },
+    { id: 'good',  name: 'Good',      light: '#f59a92', dark: '#a32a2b', inkL: '#0b0b0b', inkD: '#ffffff' },
+    { id: 'hot',   name: 'Hot',       light: '#c62f30', dark: '#f0706b', inkL: '#ffffff', inkD: '#0b0b0b' },
+  ];
+  const TONE = Object.fromEntries(TONES.map(t => [t.id, t]));
+  const RANGES = [`under ${BANDS[0]}%`, `${BANDS[0]}–${BANDS[1]}%`, `${BANDS[1]}–${BANDS[2]}%`, `${BANDS[2]}–${BANDS[3]}%`, `${BANDS[3]}%+`];
+  function toneFor(m, a) {
+    if (!a || a < MIN_SHOTS) return null;
+    const p = (m / a) * 100;
+    if (p >= BANDS[3]) return TONE.hot;
+    if (p >= BANDS[2]) return TONE.good;
+    if (p >= BANDS[1]) return TONE.avg;
+    if (p >= BANDS[0]) return TONE.below;
+    return TONE.cold;
+  }
+
+  const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+  const TYPE_IDS = TYPES.map(t => t.id);
+  const ordered = ids => TYPE_IDS.filter(id => ids.includes(id));
+  const DEF = Object.fromEntries(DEFENSE.map(d => [d.id, d]));
+  const okDef = v => DEF[v] ? v : '';
+  const okPos = v => POSITIONS.includes(v) ? v : '';
+  const okJersey = v => { const s = String(v ?? '').trim(); return /^\d{1,2}$/.test(s) ? s : ''; };
+  const byNumber = (a, b) => a.localeCompare(b, undefined, { numeric: true });
+
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  let forceLight = false;
+  const isDark = () => darkMQ.matches && !forceLight;
+  const theme = () => isDark()
+    ? { surface: '#191919', line: '#5a5a5a', arc: '#c2c2c2', ink: '#efefef', ink2: '#9c9c9c', hatch: '#242424' }
+    : { surface: '#ffffff', line: '#a8a8a8', arc: '#4a4a4a', ink: '#191919', ink2: '#666666', hatch: '#efefef' };
+  const fillOf = t => isDark() ? t.dark : t.light;
+  const inkOf = t => isDark() ? t.inkD : t.inkL;
+
+  // ---------- Court geometry: 1 ft = 10 units, hoop at top, half-court line at bottom ----------
+  // NCAA (men's and women's): arc 22' 1.75", corners 21' 7.875", lane 12' wide, court 50' x 47' (half).
+  const CX = 250, CY = 52.5;        // basket center, 5' 3" from baseline
+  const R1 = 221.46;                // 3PT arc radius
+  const XC = 216.56;                // corner 3 distance from basket center
+  const XL = CX - XC, XR = CX + XC; // corner 3 lines
+  const W = 500, H = 470;
+  const A1 = 67, A2 = 113;          // wing | top | wing split angles (degrees from the hoop)
+  const rad = d => d * Math.PI / 180;
+  const deg = r => r * 180 / Math.PI;
+  const P = (r, t) => [CX + r * Math.cos(rad(t)), CY + r * Math.sin(rad(t))];
+  const yCorner = CY + Math.sqrt(R1 * R1 - XC * XC);   // where the corner line meets the arc
+  const rayX = t => CX + (H - CY) / Math.tan(rad(t));
+
+  // Build a right-side path; m = mirror it to the left side.
+  function path(m, cmds) {
+    const fx = x => (m ? W - x : x).toFixed(2), fy = y => y.toFixed(2);
+    return cmds.map(c => {
+      if (c[0] === 'A') { const [, r, s, [x, y]] = c; return `A${r} ${r} 0 0 ${m ? 1 - s : s} ${fx(x)} ${fy(y)}`; }
+      const [cmd, [x, y]] = c; return `${cmd}${fx(x)} ${fy(y)}`;
+    }).join(' ') + ' Z';
+  }
+  const cornerCmds = [['M', [XR, 0]], ['L', [W, 0]], ['L', [W, yCorner]], ['L', [XR, yCorner]]];
+  const wingCmds = [['M', [XR, yCorner]], ['L', [W, yCorner]], ['L', [W, H]], ['L', [rayX(A1), H]], ['L', P(R1, A1)], ['A', R1, 0, [XR, yCorner]]];
+  const cornerLabelX = (XR + W) / 2;
+  const ZONES = [
+    { id: 'LC',  name: 'Left corner',    tag: 'L CORNER',   group: 'corner', d: path(true, cornerCmds), at: [W - cornerLabelX, yCorner / 2], rotate: true },
+    { id: 'LW',  name: 'Left wing',      tag: 'LEFT WING',  group: 'atb', d: path(true, wingCmds), at: [60, 262] },
+    { id: 'TOP', name: 'Top of the key', tag: 'TOP',        group: 'atb',
+      d: path(false, [['M', P(R1, A1)], ['L', [rayX(A1), H]], ['L', [rayX(A2), H]], ['L', P(R1, A2)], ['A', R1, 0, P(R1, A1)]]), at: [250, 330] },
+    { id: 'RW',  name: 'Right wing',     tag: 'RIGHT WING', group: 'atb', d: path(false, wingCmds), at: [440, 262] },
+    { id: 'RC',  name: 'Right corner',   tag: 'R CORNER',   group: 'corner', d: path(false, cornerCmds), at: [cornerLabelX, yCorner / 2], rotate: true },
+  ];
+  const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
+
+  // Which zone is a tapped point in? null = inside the arc / off the court.
+  function classify(x, y) {
+    if (x < 0 || x > W || y < 0 || y > H) return null;
+    if (y < yCorner) return x < XL ? 'LC' : x > XR ? 'RC' : null;
+    const dx = x - CX, dy = y - CY;
+    if (Math.hypot(dx, dy) <= R1) return null;
+    const t = deg(Math.atan2(dy, dx));
+    return t < A1 ? 'RW' : t > A2 ? 'LW' : 'TOP';
+  }
+
+  // ---------- Data: a team has games, a roster, and shots ----------
+  //   state  = { team, games: [{ id, label, t }], game: <id new shots go into>, roster: { '23': { name, pos } }, shots: [...] }
+  //   shot   = { g: <game id>, jersey: '23', zone: 'LW', made: true, types: ['cs','screen'], def: 'open', pos: 'SG', x, y, t }
+  const K = { cur: 'teamTracker.current', teams: 'teamTracker.teams', prefs: 'teamTracker.prefs' };
+  const read = k => { if (SHARED) return null; try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const write = (k, v) => { if (SHARED) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  const firstGame = () => [{ id: 1, label: 'Game 1', t: Date.now() }];
+  function cleanRoster(r) {
+    const out = {};
+    if (r && typeof r === 'object') {
+      for (const [k, v] of Object.entries(r)) {
+        const j = okJersey(k);
+        if (j) out[j] = { name: String((v && v.name) || '').slice(0, 40), pos: okPos(v && v.pos) };
+      }
+    }
+    return out;
+  }
+  function cleanData(d) {
+    d = d && typeof d === 'object' ? d : {};
+    let games = Array.isArray(d.games)
+      ? d.games.filter(g => g && isFinite(g.id)).map(g => ({ id: +g.id, label: String(g.label || `Game ${g.id}`), t: +g.t || 0 }))
+      : [];
+    if (!games.length) games = firstGame();
+    const ids = new Set(games.map(g => g.id));
+    const last = games[games.length - 1].id;
+    const shots = Array.isArray(d.shots)
+      ? d.shots.filter(s => s && ZONE[s.zone]).map(s => ({
+          ...s, g: ids.has(+s.g) ? +s.g : last, made: !!s.made, types: ordered(s.types || []),
+          def: okDef(s.def), pos: okPos(s.pos), jersey: okJersey(s.jersey),
+        }))
+      : [];
+    return { games, game: ids.has(+d.game) ? +d.game : last, roster: cleanRoster(d.roster), shots };
+  }
+  const dataOf = s => ({ games: s.games, game: s.game, roster: s.roster, shots: s.shots });
+
+  if (!SHARED && IS_LINK) {
+    try { SHARED = await decodeLink(location.hash.slice(3)); }
+    catch { SHARED = { team: '', games: [], roster: {}, shots: [], broken: true }; }
+  }
+  let state = (() => { const s = SHARED || read(K.cur) || {}; return { team: typeof s.team === 'string' ? s.team : '', ...cleanData(s) }; })();
+  let teams = read(K.teams) || {};
+  // prefs: popup choices (jersey/types/def/pos) are remembered between shots; f* are the view filters.
+  const prefs = Object.assign({ jersey: '', types: [], def: '', pos: '', filter: [], fDef: '', fPos: '', fJersey: '',
+                                showShots: true, lastN: 0, showAllShooters: false }, read(K.prefs) || {});
+  prefs.filter = ordered(Array.isArray(prefs.filter) ? prefs.filter : []);
+  prefs.types = ordered(Array.isArray(prefs.types) ? prefs.types : []);
+  prefs.def = okDef(prefs.def); prefs.pos = okPos(prefs.pos); prefs.jersey = okJersey(prefs.jersey);
+  prefs.fDef = okDef(prefs.fDef); prefs.fPos = okPos(prefs.fPos); prefs.fJersey = okJersey(prefs.fJersey);
+  let history = [];
+
+  const savePrefs = () => write(K.prefs, prefs);
+  function commit() {
+    write(K.cur, state);
+    const n = state.team.trim();
+    if (n) { teams[n] = JSON.parse(JSON.stringify(dataOf(state))); write(K.teams, teams); }
+    refreshTeams();
+  }
+  // Every edit goes through change() so it can be undone.
+  function change(fn) {
+    history.push(JSON.stringify(dataOf(state)));
+    if (history.length > 300) history.shift();
+    fn();
+    render(); commit();
+  }
+  function undo() {
+    if (!history.length) return;
+    Object.assign(state, cleanData(JSON.parse(history.pop())));
+    render(); commit();
+  }
+  function setState(next) {
+    state = next; history = [];
+    prefs.jersey = ''; prefs.fJersey = ''; savePrefs();   // jersey numbers belong to one team
+    write(K.cur, state);
+    $('#team').value = state.team;
+    closeLogger();
+    render(); refreshTeams();
+  }
+
+  const gameById = id => state.games.find(g => g.id === id);
+  const curGame = () => gameById(state.game);
+  const mostCommon = arr => { const c = {}; let best = '', n = 0; arr.forEach(v => { c[v] = (c[v] || 0) + 1; if (c[v] > n) { n = c[v]; best = v; } }); return best; };
+  const playerName = j => (state.roster[j] && state.roster[j].name) || '';
+  const playerLabel = j => `#${j}${playerName(j) ? ' ' + playerName(j) : ''}`;
+  const playerPos = (j, shots) => (state.roster[j] && state.roster[j].pos) || mostCommon(shots.map(s => s.pos).filter(Boolean));
+
+  // ---------- What's in view: last N games + player / position / defense filters ----------
+  function rangeGames() {
+    const n = prefs.lastN, gs = state.games;
+    return n > 0 && n < gs.length ? gs.slice(-n) : gs;
+  }
+  function rangeLabel() {
+    const n = prefs.lastN, c = state.games.length;
+    if (n > 0 && n < c) return n === 1 ? 'last game' : `last ${n} games`;
+    return c === 1 ? '1 game' : `all ${c} games`;
+  }
+  const viewLabel = () => [rangeLabel(), prefs.fJersey ? playerLabel(prefs.fJersey) : '', prefs.fPos,
+                           prefs.fDef ? DEF[prefs.fDef].name.toLowerCase() : ''].filter(Boolean).join(' · ');
+  const rangeIds = () => new Set(rangeGames().map(g => g.id));
+  function inView(s, ids = rangeIds()) {
+    return ids.has(s.g) && (!prefs.fDef || s.def === prefs.fDef) && (!prefs.fPos || s.pos === prefs.fPos)
+      && (!prefs.fJersey || s.jersey === prefs.fJersey);
+  }
+  function visibleShots() { const ids = rangeIds(); return state.shots.filter(s => inView(s, ids)); }
+
+  // ---------- Stats ----------
+  // A type filter is a list of shot types; a shot matches if it has ALL of them. [] = every shot.
+  const matches = (s, f) => f.every(t => s.types.includes(t));
+  const sameFilter = (a, b) => a.join() === b.join();
+  // Screen splits: Pull-up + Off screen is called "On-ball screen", Catch & shoot + Off screen "Off-ball screen".
+  const splitFor = f => SCREEN_SPLITS.find(c => sameFilter(ordered(c.needs), f));
+  const splitOfShot = s => SCREEN_SPLITS.find(c => matches(s, c.needs));
+  const filterName = f => !f.length ? 'All shots' : splitFor(f) ? splitFor(f).name : f.map(t => TYPE[t].name).join(' + ');
+  const filterShort = f => !f.length ? 'All' : splitFor(f) ? splitFor(f).name : f.map(t => TYPE[t].short).join(' + ');
+  // A shot's type labels, with "Pull-up · Screen" shown as "On-ball screen" (and C&S · Screen as "Off-ball screen").
+  function typeTags(s) {
+    const sp = splitOfShot(s);
+    return [...(sp ? [sp.name] : []), ...s.types.filter(t => TYPE[t] && !(sp && sp.needs.includes(t))).map(t => TYPE[t].short)];
+  }
+  // Shot-type mix: every type, but screen threes are listed as on-ball / off-ball instead of one "Screen".
+  function typeMix(shots) {
+    return [
+      ...TYPES.filter(t => t.id !== 'screen').map(t => ({ name: t.name, short: t.short, shots: shots.filter(s => s.types.includes(t.id)) })),
+      ...SCREEN_SPLITS.map(c => ({ name: c.name, short: c.name, shots: shots.filter(s => matches(s, c.needs)) })),
+      { name: 'Other screen', short: 'Other screen', shots: shots.filter(s => s.types.includes('screen') && !splitOfShot(s)) },
+    ].filter(c => c.shots.length).sort((p, q) => q.shots.length - p.shots.length);
+  }
+  function tally(shots) { let m = 0; for (const s of shots) if (s.made) m++; return { m, a: shots.length }; }
+  const pct = ({ m, a }) => a ? (m / a * 100).toFixed(1) + '%' : '—';
+  const share = (a, total) => total ? Math.round(a / total * 100) + '%' : '';
+  const perGame = (a, g) => g ? `${(a / g).toFixed(1)} att/g` : '';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tagText = s => [s.jersey ? `#${s.jersey}` : '', ...typeTags(s),
+                        s.def ? DEF[s.def].name : '', s.pos].filter(Boolean).join(' · ');
+
+  // ---------- Top shooters + tendencies ----------
+  // Uses every shot in the "Stats from" games (the player/position/defense filters don't apply here).
+  function shootersData() {
+    const ids = rangeIds();
+    const pool = state.shots.filter(s => ids.has(s.g));
+    const by = new Map();
+    pool.forEach(s => { const k = s.jersey || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(s); });
+    const rows = [...by.entries()].filter(([j]) => j).map(([j, shots]) => ({ j, shots, ...tally(shots) }));
+    rows.sort((a, b) => b.m - a.m || b.a - a.a || byNumber(a.j, b.j));   // most threes made first
+    return { rows, unknown: by.get('') || [], pool, nGames: rangeGames().length };
+  }
+  function tendencies(shots) {
+    const a = shots.length;
+    const zs = ZONES.map(z => ({ z, ...tally(shots.filter(s => s.zone === z.id)) }));
+    const most = zs.reduce((b, x) => (x.a > b.a ? x : b));
+    const best = zs.filter(x => x.a >= MIN_SHOTS).sort((p, q) => q.m / q.a - p.m / p.a || q.a - p.a)[0];
+    const types = typeMix(shots);
+    const defs = DEFENSE.map(d => ({ d, n: shots.filter(s => s.def === d.id).length }));
+    const tagged = defs.reduce((sum, x) => sum + x.n, 0);
+    return {
+      most: a ? `${most.z.name} (${share(most.a, a)})` : '',
+      best: best ? `${best.z.name} ${pct(best)}` : '',
+      types: types.map(x => `${x.short} ${share(x.shots.length, a)}`).join(' · '),
+      defense: tagged ? defs.filter(x => x.n).map(x => `${x.d.name} ${share(x.n, tagged)}`).join(' · ') : '',
+    };
+  }
+  const tendLine1 = t => [t.most && `Most: ${t.most}`, t.best && `Best: ${t.best}`].filter(Boolean).join(' · ');
+  const tendLine2 = t => [t.types, t.defense].filter(Boolean).join(' · ');
+
+  // ---------- Build the court ----------
+  const svg = $('#court');
+  const zonesG = $('#zones'), labelsG = $('#labels'), linesG = $('#lines'), dotsG = $('#dots'), marksG = $('#marks');
+  const hover = $('#hover'), tip = $('#tip');
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const yc = yCorner.toFixed(2);
+  const arcD = `M${XL.toFixed(2)} 0 L${XL.toFixed(2)} ${yc} A${R1} ${R1} 0 0 0 ${XR.toFixed(2)} ${yc} L${XR.toFixed(2)} 0`;
+  $('#inside').setAttribute('d', arcD + ' Z');
+  $('#arc3').setAttribute('d', arcD);
+  [
+    'M0 0 H500 V470 H0 Z',                          // boundary
+    'M190 0 V190 H310 V0',                          // lane (12' wide, FT line 15' from backboard)
+    'M190 190 A60 60 0 0 0 310 190',                // free-throw circle
+    'M220 40 H280', 'M250 40 V45',                  // backboard
+    'M210 40 V52.5 A40 40 0 0 0 290 52.5 V40',      // restricted-area arc (4')
+    'M190 470 A60 60 0 0 1 310 470',                // center circle
+  ].forEach(d => el('path', { d }, linesG));
+  el('path', { d: 'M190 190 A60 60 0 0 1 310 190', 'stroke-dasharray': '8 8' }, linesG);
+  el('circle', { cx: CX, cy: CY, r: 7.5 }, linesG);
+
+  ZONES.forEach(z => {
+    z.el = el('path', { d: z.d, class: 'zone', 'data-id': z.id, tabindex: 0, role: 'button' }, zonesG);
+    const g = el('g', z.rotate ? { transform: `rotate(-90 ${z.at[0]} ${z.at[1]})` } : {}, labelsG);
+    z.t1 = el('text', { x: z.at[0], y: z.at[1], 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+    z.t2 = el('text', { x: z.at[0], y: z.at[1] + 15, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g);
+
+    z.el.addEventListener('pointerenter', e => { hover.setAttribute('d', z.d); zoneTip(z, e); });
+    z.el.addEventListener('pointermove', e => zoneTip(z, e));
+    z.el.addEventListener('pointerleave', () => { hover.removeAttribute('d'); hideTip(); });
+    z.el.addEventListener('focus', () => hover.setAttribute('d', z.d));
+    z.el.addEventListener('blur', () => hover.removeAttribute('d'));
+    z.el.addEventListener('keydown', e => {
+      if (SHARED || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      e.stopPropagation();   // otherwise the same Enter reaches the popup's shortcuts and logs a make right away
+      const [x, y] = z.at, pt = toClient(x, y);
+      openLogger(x, y, z.id, pt.x, pt.y);
+    });
+  });
+
+  const svgPoint = (cx, cy) => { const p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  const toClient = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(svg.getScreenCTM()); };
+
+  svg.addEventListener('click', e => {
+    const p = svgPoint(e.clientX, e.clientY);
+    const zone = classify(p.x, p.y);
+    if (SHARED) {   // read-only copy: tapping a zone shows its numbers (phones have no hover)
+      if (zone) { zoneTip(ZONE[zone], e); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2500); }
+      return;
+    }
+    if (!zone) {
+      if (p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H) flashTip('Tap beyond the 3-point line to log a three', e);
+      closeLogger();
+      return;
+    }
+    openLogger(p.x, p.y, zone, e.clientX, e.clientY);
+  });
+
+  // ---------- Tooltips ----------
+  function placeTip(cx, cy) {
+    const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = cx + pad, y = cy + pad;
+    if (x + w > innerWidth - 8) x = cx - w - pad;
+    if (y + h > innerHeight - 8) y = cy - h - pad;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function zoneTip(z, e) {
+    if (pending) return hideTip();
+    const pool = visibleShots().filter(s => matches(s, prefs.filter));
+    const t = tally(pool.filter(s => s.zone === z.id));
+    const f = prefs.filter.length ? ` · ${filterName(prefs.filter).toLowerCase()}` : '';
+    const low = t.a && t.a < MIN_SHOTS ? ` · not colored until ${MIN_SHOTS} shots` : '';
+    tip.innerHTML = `<b>${z.name}</b> <span class="t">&middot; ${t.a ? `${t.m}/${t.a}, ${pct(t)} · ${share(t.a, pool.length)} of threes` : 'no shots'}${low}<br>${esc(viewLabel())}${f}</span>`;
+    tip.style.display = 'block';
+    placeTip(e.clientX, e.clientY);
+  }
+  let tipTimer;
+  function flashTip(text, e) {
+    tip.textContent = text; tip.style.display = 'block'; placeTip(e.clientX, e.clientY);
+    clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 2200);
+  }
+  const hideTip = () => { tip.style.display = 'none'; };
+
+  // ---------- Logger popup ----------
+  const logger = $('#logger');
+  let pending = null;
+  const jerseyEl = $('#lg-jersey');
+  const lgJChips = $('#lg-jchips'), lgTypes = $('#lg-types'), lgDef = $('#lg-def'), lgPos = $('#lg-pos');
+  TYPES.forEach(t => {
+    const lab = document.createElement('label');
+    lab.innerHTML = `<input type="checkbox" data-type="${t.id}"> ${esc(t.name)} <kbd>${t.key.toUpperCase()}</kbd>`;
+    lab.querySelector('input').addEventListener('change', e => setType(t.id, e.target.checked));
+    lgTypes.appendChild(lab);
+  });
+  const chip = (html, v, onClick, parent) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.v = v; b.innerHTML = html;
+    b.addEventListener('click', onClick);
+    parent.appendChild(b);
+  };
+  DEFENSE.forEach(d => chip(`${esc(d.name)} <kbd>${d.key.toUpperCase()}</kbd>`, d.id, () => setDef(d.id), lgDef));
+  POSITIONS.forEach(p => chip(esc(p), p, () => setPos(p), lgPos));
+
+  // Keep the cursor in the jersey box so numbers always go there and letters work as shortcuts.
+  const refocus = () => { if (pending) jerseyEl.focus({ preventScroll: true }); };
+  // The popup remembers your last choices, so a run of similar shots is quick to log.
+  function setJersey(v, fromTyping) {
+    prefs.jersey = okJersey(v);
+    const r = state.roster[prefs.jersey];
+    if (r && r.pos) prefs.pos = r.pos;           // fill in this player's position
+    else if (prefs.jersey) prefs.pos = '';       // new player: don't carry over the last player's position
+    savePrefs(); syncPopup(!fromTyping); refocus();
+  }
+  function setType(id, on) {
+    const set = new Set(prefs.types);
+    if (on) {
+      set.add(id);
+      if (EXCLUSIVE.includes(id)) EXCLUSIVE.forEach(x => { if (x !== id) set.delete(x); });   // C&S or pull-up, not both
+    } else set.delete(id);
+    prefs.types = ordered([...set]);
+    savePrefs(); syncPopup(); refocus();
+  }
+  function setDef(id) { prefs.def = prefs.def === id ? '' : id; savePrefs(); syncPopup(); refocus(); }
+  function setPos(p) { prefs.pos = prefs.pos === p ? '' : p; savePrefs(); syncPopup(); refocus(); }
+  function syncPopup(updateJersey = true) {
+    if (updateJersey) jerseyEl.value = prefs.jersey;
+    lgJChips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === prefs.jersey)));
+    lgTypes.querySelectorAll('input').forEach(i => { i.checked = prefs.types.includes(i.dataset.type); });
+    const sp = SCREEN_SPLITS.find(c => c.needs.every(t => prefs.types.includes(t)));
+    $('#lg-auto').textContent = sp ? `Counts as: ${sp.name}` : '';
+    $('#lg-auto').hidden = !sp;
+    lgDef.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === prefs.def)));
+    lgPos.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === prefs.pos)));
+  }
+  jerseyEl.addEventListener('input', () => {
+    const v = jerseyEl.value.replace(/\D/g, '').slice(0, 2);
+    if (v !== jerseyEl.value) jerseyEl.value = v;
+    setJersey(v, true);
+  });
+  function buildJerseyChips() {
+    const counts = {};
+    state.shots.forEach(s => { if (s.jersey) counts[s.jersey] = (counts[s.jersey] || 0) + 1; });
+    const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || byNumber(a, b)).slice(0, 6).sort(byNumber);
+    lgJChips.innerHTML = '';
+    top.forEach(j => chip(`#${esc(j)}`, j, () => setJersey(j), lgJChips));
+  }
+  function openLogger(x, y, zone, cx, cy) {
+    pending = { x, y, zone, cx, cy };
+    hideTip();
+    $('#lg-zone').textContent = ZONE[zone].name;
+    $('#lg-game').textContent = curGame().label;
+    buildJerseyChips();
+    syncPopup();
+    logger.style.display = 'block';
+    const w = logger.offsetWidth, h = logger.offsetHeight, pad = 16;
+    let lx = cx + pad, ly = cy - h / 2;
+    if (lx + w > innerWidth - 8) lx = cx - w - pad;
+    ly = Math.max(8, Math.min(ly, innerHeight - h - 8));
+    logger.style.left = lx + 'px'; logger.style.top = ly + 'px';
+    jerseyEl.focus({ preventScroll: true });
+    jerseyEl.select();                                // typing replaces the last number
+    drawMarks();
+  }
+  function closeLogger() {
+    if (!pending) return;
+    pending = null;
+    logger.style.display = 'none';
+    if (document.activeElement === jerseyEl) jerseyEl.blur();
+    drawMarks();
+  }
+  function logShot(made) {
+    if (!pending) return;
+    const { cx, cy } = pending;
+    const shot = { g: state.game, jersey: prefs.jersey, zone: pending.zone, made, types: prefs.types.slice(), def: prefs.def, pos: prefs.pos,
+                   x: +pending.x.toFixed(1), y: +pending.y.toFixed(1), t: Date.now() };
+    closeLogger();
+    change(() => {
+      state.shots.push(shot);
+      if (shot.jersey) {   // remember this player's position for next time
+        const r = state.roster[shot.jersey] || { name: '', pos: '' };
+        state.roster[shot.jersey] = { name: r.name, pos: shot.pos || r.pos };
+      }
+    });
+    if (!inView(shot) || !matches(shot, prefs.filter)) flashTip('Logged — but your current Show / Filter settings hide it', { clientX: cx, clientY: cy });
+  }
+  $('#lg-made').addEventListener('click', () => logShot(true));
+  $('#lg-miss').addEventListener('click', () => logShot(false));
+  $('#lg-close').addEventListener('click', closeLogger);
+  document.addEventListener('pointerdown', e => {
+    if (pending && !logger.contains(e.target) && !svg.contains(e.target)) closeLogger();
+  });
+
+  $('#key-hint').innerHTML = 'In the popup: type the <b>jersey #</b> (the box is ready), then ' +
+    TYPES.map(t => `<kbd>${t.key.toUpperCase()}</kbd> ${esc(t.name.toLowerCase())}`).join(', ') + ' &middot; ' +
+    DEFENSE.map(d => `<kbd>${d.key.toUpperCase()}</kbd> ${esc(d.name.toLowerCase())}`).join(', ') + ' &middot; ' +
+    '<kbd>M</kbd> made or <kbd>X</kbd> missed &middot; <kbd>&#8984;Z</kbd> undo';
+
+  // ---------- Markers (shots, pending tap, log hover) ----------
+  let highlight = null;
+  function marker(parent, s, th) {
+    if (s.made) {
+      el('circle', { cx: s.x, cy: s.y, r: 5, fill: th.ink, stroke: th.surface, 'stroke-width': 1.5 }, parent);
+    } else {
+      const d = `M${s.x - 4.5} ${s.y - 4.5} L${s.x + 4.5} ${s.y + 4.5} M${s.x + 4.5} ${s.y - 4.5} L${s.x - 4.5} ${s.y + 4.5}`;
+      el('path', { d, stroke: th.surface, 'stroke-width': 5, 'stroke-linecap': 'round' }, parent);
+      el('path', { d, stroke: th.ink, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, parent);
+    }
+  }
+  function drawDots(shots) {
+    const th = theme();
+    dotsG.replaceChildren();
+    if (!prefs.showShots) return;
+    shots.forEach(s => { if (matches(s, prefs.filter)) marker(dotsG, s, th); });
+  }
+  function ring(x, y, r, th) {
+    el('circle', { cx: x, cy: y, r, stroke: th.surface, 'stroke-width': 5 }, marksG);
+    el('circle', { cx: x, cy: y, r }, marksG);
+  }
+  function drawMarks() {
+    const th = theme();
+    marksG.replaceChildren();
+    marksG.setAttribute('stroke', th.ink);
+    if (pending) ring(pending.x, pending.y, 9, th);
+    if (highlight) ring(highlight.x, highlight.y, 11, th);
+  }
+
+  // ---------- Games: logging target + last-N range ----------
+  const gameSel = $('#game-sel'), rangeSel = $('#range');
+  function refreshGames() {
+    const counts = {};
+    state.shots.forEach(s => { counts[s.g] = (counts[s.g] || 0) + 1; });
+    gameSel.innerHTML = state.games.slice().reverse()
+      .map(g => `<option value="${g.id}">${esc(g.label)} (${counts[g.id] || 0} shot${counts[g.id] === 1 ? '' : 's'})</option>`).join('');
+    gameSel.value = String(state.game);
+
+    const c = state.games.length;
+    const opts = LAST_N_CHOICES.filter(n => n < c);
+    rangeSel.innerHTML = opts.map(n => `<option value="${n}">${n === 1 ? 'Last game' : `Last ${n} games`}</option>`).join('') +
+      `<option value="0">All games (${c})</option>`;
+    rangeSel.value = String(prefs.lastN > 0 && prefs.lastN < c && opts.includes(prefs.lastN) ? prefs.lastN : 0);
+  }
+  gameSel.addEventListener('change', () => { state.game = +gameSel.value; commit(); render(); });
+  rangeSel.addEventListener('change', () => {
+    prefs.lastN = +rangeSel.value; savePrefs(); render();
+    linkOut.hidden = true; linkNote.hidden = true;   // a link copied earlier has the old games
+  });
+  $('#new-game').addEventListener('click', () => {
+    const n = state.games.length + 1;
+    const label = prompt('Name this game (for example "vs Duke" or "12/13 @ Kansas"):', `Game ${n}`);
+    if (label === null) return;
+    const id = Math.max(0, ...state.games.map(g => g.id)) + 1;
+    change(() => {
+      state.games.push({ id, label: label.trim() || `Game ${n}`, t: Date.now() });
+      state.game = id;
+    });
+  });
+  $('#rename-game').addEventListener('click', () => {
+    const g = curGame();
+    const label = prompt('Rename this game:', g.label);
+    if (label === null || !label.trim()) return;
+    change(() => { gameById(g.id).label = label.trim(); });
+  });
+  $('#del-game').addEventListener('click', () => {
+    const g = curGame();
+    const n = state.shots.filter(s => s.g === g.id).length;
+    if (!confirm(`Delete "${g.label}" and its ${n} shot${n === 1 ? '' : 's'}? (Undo can bring it back.)`)) return;
+    change(() => {
+      state.shots = state.shots.filter(s => s.g !== g.id);
+      state.games = state.games.filter(x => x.id !== g.id);
+      if (!state.games.length) state.games = [{ id: g.id + 1, label: 'Game 1', t: Date.now() }];
+      state.game = state.games[state.games.length - 1].id;
+    });
+  });
+
+  // ---------- Show (shot types, multi-select) + Filter (player / position / defense) ----------
+  const filterEl = $('#filter');
+  [{ id: 'all', name: 'All shots' }, ...TYPES].forEach(f => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.f = f.id; b.textContent = f.name;
+    b.addEventListener('click', () => {
+      if (f.id === 'all') setFilter([]);
+      else setFilter(prefs.filter.includes(f.id) ? prefs.filter.filter(x => x !== f.id) : [...prefs.filter, f.id]);
+    });
+    filterEl.appendChild(b);
+  });
+  // One-click buttons for the screen splits (same as picking Pull-up + Off screen, or Catch & shoot + Off screen)
+  const splitBtns = $('#split-filter');
+  SCREEN_SPLITS.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.split = c.id; b.textContent = c.name;
+    b.addEventListener('click', () => setFilter(splitFor(prefs.filter) === c ? [] : c.needs));
+    splitBtns.appendChild(b);
+  });
+  function setFilter(f) { prefs.filter = ordered(f); savePrefs(); render(); }
+  const fDef = $('#f-def'), fPos = $('#f-pos'), fJer = $('#f-jersey');
+  fDef.innerHTML = '<option value="">Open + contested</option>' + DEFENSE.map(d => `<option value="${d.id}">${esc(d.name)} only</option>`).join('');
+  fPos.innerHTML = '<option value="">All positions</option>' + POSITIONS.map(p => `<option value="${p}">${p} only</option>`).join('');
+  fDef.addEventListener('change', () => { prefs.fDef = okDef(fDef.value); savePrefs(); render(); });
+  fPos.addEventListener('change', () => { prefs.fPos = okPos(fPos.value); savePrefs(); render(); });
+  fJer.addEventListener('change', () => { prefs.fJersey = okJersey(fJer.value); savePrefs(); render(); });
+  function refreshPlayerFilter() {
+    const js = [...new Set(state.shots.map(s => s.jersey).filter(Boolean))].sort(byNumber);
+    if (prefs.fJersey && !js.includes(prefs.fJersey)) js.push(prefs.fJersey);
+    fJer.innerHTML = '<option value="">All players</option>' + js.map(j => `<option value="${j}">${esc(playerLabel(j))} only</option>`).join('');
+    fJer.value = prefs.fJersey;
+  }
+  $('#clear-filters').addEventListener('click', () => {
+    prefs.fDef = ''; prefs.fPos = ''; prefs.fJersey = ''; prefs.filter = [];
+    savePrefs(); render();
+  });
+  $('#show-shots').addEventListener('change', e => { prefs.showShots = e.target.checked; savePrefs(); render(); });
+
+  // ---------- Splits table ----------
+  // Columns: All, one per shot type, on-ball / off-ball screen, plus a combo column for any other 2+ types picked in "Show".
+  // `lines` is the column heading in the PNG.
+  function columns() {
+    const cols = [
+      { f: [], label: 'All', lines: ['All'] },
+      ...TYPES.map(t => ({ f: [t.id], label: t.name, lines: [t.short] })),
+      ...SCREEN_SPLITS.map(c => ({ f: ordered(c.needs), label: c.name, lines: c.name.split(' ') })),
+    ];
+    if (prefs.filter.length > 1 && !splitFor(prefs.filter))
+      cols.push({ f: prefs.filter, label: filterShort(prefs.filter), lines: prefs.filter.map((t, i, a) => TYPE[t].short + (i < a.length - 1 ? ' +' : '')), combo: true });
+    return cols;
+  }
+  const ROWS = [
+    ...ZONES.map(z => ({ name: z.name, test: s => s.zone === z.id, zone: z })),
+    { name: 'All corners', test: s => ZONE[s.zone].group === 'corner', cls: 'group' },
+    { name: 'Above the break', test: s => ZONE[s.zone].group === 'atb' },
+    { name: 'All threes', test: () => true, cls: 'total' },
+  ];
+  function splitsData(cols, pool) {
+    return ROWS.map(r => {
+      const shots = pool.filter(r.test);
+      return { row: r, cells: cols.map(c => tally(shots.filter(s => matches(s, c.f)))) };
+    });
+  }
+  function renderSplits(pool) {
+    const cols = columns();
+    const ai = cols.findIndex(c => sameFilter(c.f, prefs.filter));
+    $('#splits-note').textContent = viewLabel();
+    const head = $('#splits-head');
+    head.innerHTML = '<th>Zone</th>' + cols.map((c, i) =>
+      `<th data-i="${i}" class="${i === ai ? 'active' : ''}" title="Show ${filterName(c.f).toLowerCase()} on the court">${esc(c.label)}</th>`).join('');
+    head.querySelectorAll('th[data-i]').forEach(th => th.addEventListener('click', () => setFilter(cols[+th.dataset.i].f)));
+    const data = splitsData(cols, pool);
+    const totalA = data[data.length - 1].cells[ai].a;
+    $('#splits').innerHTML = data.map(({ row, cells }) => {
+      let sw = '';
+      if (row.zone) {
+        const t = toneFor(cells[ai].m, cells[ai].a);
+        sw = `<span class="zsw" style="background:${t ? fillOf(t) : 'transparent'}"></span>`;
+      }
+      const fq = row.cls !== 'total' && cells[ai].a ? `<span class="fq${row.zone ? ' ind' : ''}">${share(cells[ai].a, totalA)} of threes</span>` : '';
+      const tds = cells.map((c, i) => `<td class="${i === ai ? 'active' : ''}">${c.a ? `<b>${pct(c)}</b><span class="ma">${c.m}/${c.a}</span>` : '<span class="na">&mdash;</span>'}</td>`).join('');
+      return `<tr class="${row.cls || ''}"><td>${sw}${row.name}${fq}</td>${tds}</tr>`;
+    }).join('');
+  }
+
+  // ---------- Top shooters table ----------
+  const shootersEl = $('#shooters');
+  function shooterRowHTML(r, rank, nGames) {
+    const t = tendencies(r.shots);
+    const pos = playerPos(r.j, r.shots);
+    const l1 = [t.most && `Most: <b>${esc(t.most)}</b>`, t.best && `Best: <b>${esc(t.best)}</b>`].filter(Boolean).join(' · ');
+    const l2 = esc(tendLine2(t));
+    const name = SHARED
+      ? (playerName(r.j) ? `<span class="nm">${esc(playerName(r.j))}</span>` : '')
+      : `<button class="nm" data-name="${r.j}" title="Add or change the name">${playerName(r.j) ? esc(playerName(r.j)) : '+ name'}</button>`;
+    return `<tr class="row${prefs.fJersey === r.j ? ' sel' : ''}" data-j="${r.j}" title="Click to show only #${esc(r.j)} on the court">` +
+      `<td class="pl"><span class="rk">${rank}</span><span class="jn">#${esc(r.j)}</span><span class="ps">${esc(pos)}</span>${name}</td>` +
+      `<td><b>${pct(r)}</b><span class="sm">${r.m}/${r.a}</span><span class="sm">${perGame(r.a, nGames)}</span></td>` +
+      `<td class="tend">${l1}${l2 ? `<br>${l2}` : ''}</td></tr>`;
+  }
+  function renderShooters() {
+    const { rows, unknown, pool, nGames } = shootersData();
+    $('#shooters-note').textContent = rangeLabel();
+    const list = prefs.showAllShooters ? rows : rows.slice(0, TOP_N);
+    let html = list.map((r, i) => shooterRowHTML(r, i + 1, nGames)).join('');
+    if (!rows.length) html = `<tr><td colspan="3" class="tend" style="text-align:left">Type a jersey # when you log shots and the top shooters show up here.</td></tr>`;
+    if (unknown.length) {
+      const u = tally(unknown);
+      html += `<tr class="nojersey"><td class="pl"><span class="rk"></span>No jersey #</td><td><b>${pct(u)}</b><span class="sm">${u.m}/${u.a}</span></td><td class="tend">Shots logged without a number</td></tr>`;
+    }
+    const tt = tally(pool), tp = tendencies(pool);
+    html += `<tr class="team"><td class="pl"><span class="rk"></span><span class="jn">Team</span></td>` +
+      `<td><b>${pct(tt)}</b><span class="sm">${tt.m}/${tt.a}</span><span class="sm">${perGame(tt.a, nGames)}</span></td>` +
+      `<td class="tend">${esc(tendLine1(tp))}${tendLine2(tp) ? `<br>${esc(tendLine2(tp))}` : ''}</td></tr>`;
+    shootersEl.innerHTML = html;
+    const tog = $('#toggle-shooters');
+    tog.hidden = rows.length <= TOP_N;
+    tog.textContent = prefs.showAllShooters ? `Show top ${TOP_N} only` : `Show all ${rows.length} players`;
+  }
+  shootersEl.addEventListener('click', e => {
+    const nb = e.target.closest('button[data-name]');
+    if (nb) {
+      const j = nb.dataset.name;
+      const name = prompt(`Name for #${j} (leave blank for none):`, playerName(j));
+      if (name === null) return;
+      change(() => {
+        const r = state.roster[j] || { name: '', pos: '' };
+        state.roster[j] = { name: name.trim().slice(0, 40), pos: r.pos };
+      });
+      return;
+    }
+    const tr = e.target.closest('tr[data-j]');
+    if (!tr) return;
+    prefs.fJersey = prefs.fJersey === tr.dataset.j ? '' : tr.dataset.j;
+    savePrefs(); render();
+  });
+  $('#toggle-shooters').addEventListener('click', () => { prefs.showAllShooters = !prefs.showAllShooters; savePrefs(); render(); });
+
+  // ---------- Copy tables (pastes as a real table into Word, Google Docs, Excel, Sheets) ----------
+  async function copyTable(head, rows, btn) {
+    const tsv = [head, ...rows].map(r => r.join('\t')).join('\n');
+    const html = '<table border="1" cellpadding="4" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt">' +
+      `<thead><tr>${head.map(h => `<th style="background:#f2f2f2;text-align:left">${esc(h)}</th>`).join('')}</tr></thead>` +
+      `<tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }),
+        })]);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) {
+      const div = document.createElement('div');
+      div.style.cssText = 'position:fixed;left:-9999px;top:0';
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      const range = document.createRange(); range.selectNodeContents(div);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      try { ok = document.execCommand('copy'); } catch {}
+      sel.removeAllRanges(); div.remove();
+    }
+    btn.textContent = ok ? 'Copied!' : 'Copy failed';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+  }
+  function shootersTable() {
+    const { rows, unknown, pool, nGames } = shootersData();
+    const list = prefs.showAllShooters ? rows : rows.slice(0, TOP_N);
+    const head = ['Player', 'Name', 'Pos', '3PM', '3PA', '3P%', '3PA per game', 'Most shots from', 'Best zone', 'Shot types', 'Defense'];
+    const line = (label, name, pos, shots) => {
+      const t = tally(shots), d = tendencies(shots);
+      return [label, name, pos, t.m, t.a, pct(t), nGames ? (t.a / nGames).toFixed(1) : '', d.most, d.best, d.types, d.defense];
+    };
+    const out = list.map(r => line(`#${r.j}`, playerName(r.j), playerPos(r.j, r.shots), r.shots));
+    if (unknown.length) out.push(line('No jersey #', '', '', unknown));
+    out.push(line('Team', '', '', pool));
+    return { head, rows: out };
+  }
+  $('#copy-shooters').addEventListener('click', e => { const t = shootersTable(); copyTable(t.head, t.rows, e.currentTarget); });
+  $('#copy-splits').addEventListener('click', e => {
+    const cols = columns(), pool = visibleShots();
+    const ai = cols.findIndex(c => sameFilter(c.f, prefs.filter));
+    const data = splitsData(cols, pool);
+    const totalA = data[data.length - 1].cells[ai].a;
+    const head = ['Zone', '% of threes', ...cols.map(c => c.label)];
+    const rows = data.map(({ row, cells }) => [row.name, row.cls === 'total' ? '' : share(cells[ai].a, totalA),
+      ...cells.map(c => c.a ? `${pct(c)} (${c.m}/${c.a})` : '—')]);
+    copyTable(head, rows, e.currentTarget);
+  });
+
+  // ---------- Shot log (shots in view, newest first) ----------
+  const logEl = $('#log');
+  function renderLog() {
+    const ids = rangeIds();
+    const items = state.shots.map((s, i) => ({ s, i })).filter(({ s }) => inView(s, ids)).reverse();
+    $('#log-title').textContent = items.length ? `Shot log (${items.length})` : 'Shot log';
+    $('#undo').disabled = !history.length;
+    if (!items.length) { logEl.innerHTML = `<li class="empty">${SHARED ? 'No shots in this view.' : 'Tap the court to log a shot.'}</li>`; return; }
+    logEl.innerHTML = items.map(({ s, i }) => {
+      const g = gameById(s.g);
+      return `<li data-i="${i}"><span class="res">${s.made ? '&#9679; Made' : '&#10005; Miss'}</span>` +
+             `<span class="zn">${ZONE[s.zone].name}</span><span class="tg">${esc(tagText(s))}</span>` +
+             `<span class="gm" title="${esc(g ? g.label : '')}">${esc(g ? g.label : '')}</span>` +
+             (SHARED ? '' : `<button data-del="${i}" title="Delete this shot" aria-label="Delete shot">&times;</button>`) + '</li>';
+    }).join('');
+  }
+  logEl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-del]');
+    if (!b) return;
+    const i = +b.dataset.del;
+    highlight = null;
+    change(() => state.shots.splice(i, 1));
+  });
+  logEl.addEventListener('mouseover', e => {
+    const li = e.target.closest('li[data-i]');
+    const s = li ? state.shots[+li.dataset.i] : null;
+    if (s !== highlight) { highlight = s; drawMarks(); }
+  });
+  logEl.addEventListener('mouseleave', () => { highlight = null; drawMarks(); });
+
+  // ---------- Render everything ----------
+  function render() {
+    const th = theme();
+    const pool = visibleShots();
+    $('#floor').setAttribute('fill', th.surface);
+    $('#hatch-line').setAttribute('stroke', th.hatch);
+    linesG.setAttribute('stroke', th.line);
+    $('#arc3').setAttribute('stroke', th.arc);
+    hover.setAttribute('stroke', th.ink);
+
+    ZONES.forEach(z => {
+      const c = tally(pool.filter(s => s.zone === z.id && matches(s, prefs.filter)));
+      const t = toneFor(c.m, c.a);
+      const fill = t ? fillOf(t) : th.surface;
+      z.el.setAttribute('fill', fill);
+      z.el.setAttribute('stroke', th.surface);
+      z.el.setAttribute('stroke-width', 2);
+      z.el.setAttribute('aria-label', `${z.name}: ${c.a ? `${c.m} of ${c.a}, ${pct(c)}` : 'no shots'}.${SHARED ? '' : ' Press Enter to log a shot.'}`);
+      const ink = t ? inkOf(t) : (c.a ? th.ink : th.ink2);
+      for (const tx of [z.t1, z.t2]) {
+        tx.setAttribute('fill', ink);
+        tx.setAttribute('stroke', fill);
+        tx.setAttribute('stroke-width', 4);
+      }
+      if (z.rotate) {
+        z.t1.textContent = c.a ? `${pct(c)}  ${c.m}/${c.a}` : z.tag;
+        z.t1.setAttribute('font-size', c.a ? 11 : 9);
+        z.t1.setAttribute('font-weight', c.a ? 700 : 500);
+        z.t1.setAttribute('dominant-baseline', 'central');
+        z.t2.textContent = '';
+      } else {
+        z.t1.textContent = c.a ? pct(c) : z.tag;
+        z.t1.setAttribute('font-size', c.a ? 17 : 9.5);
+        z.t1.setAttribute('font-weight', c.a ? 700 : 500);
+        z.t1.setAttribute('letter-spacing', c.a ? 0 : 0.6);
+        z.t2.textContent = c.a ? `${c.m}/${c.a}` : '';
+        z.t2.setAttribute('font-size', 11.5);
+        z.t2.setAttribute('font-weight', 500);
+      }
+    });
+    drawDots(pool);
+    drawMarks();
+
+    filterEl.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.f === 'all' ? !prefs.filter.length : prefs.filter.includes(b.dataset.f);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const sp = splitFor(prefs.filter);
+    splitBtns.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!sp && sp.id === b.dataset.split)));
+    refreshPlayerFilter();
+    fDef.value = prefs.fDef; fPos.value = prefs.fPos;
+    $('#clear-filters').hidden = !(prefs.fDef || prefs.fPos || prefs.fJersey || prefs.filter.length);
+    $('#show-shots').checked = prefs.showShots;
+
+    $('#legend').innerHTML =
+      TONES.map((t, i) => `<span class="item"><span class="sw" style="background:${fillOf(t)}"></span><b>${t.name}</b> ${RANGES[i]}</span>`).join('') +
+      `<span class="item"><span class="sw low"></span>Under ${MIN_SHOTS} shots</span>` +
+      `<span class="gap"></span><span class="item">&#9679; Made</span><span class="item">&#10005; Missed</span>`;
+
+    const all = tally(pool);
+    $('#head-pct').textContent = all.a ? `${pct(all)} 3PT` : '—';
+    $('#head-sub').textContent = all.a ? `${all.m} of ${all.a} threes · ${viewLabel()}` : `No threes logged · ${viewLabel()}`;
+
+    refreshGames();
+    renderShooters();
+    renderSplits(pool);
+    renderLog();
+    const nm = state.team.trim();
+    document.title = pageTitle();
+    $('#save-hint').textContent = nm ? `Saving automatically in this browser as “${nm}”.` : 'Type a team name at the top to save it.';
+    $('#send-hint').innerHTML = SHARED
+      ? '<b>PDF report</b> opens the print window. Choose <b>Save as PDF</b> there.'
+      : `Everything here uses the games in <b>Stats from</b> (now: ${esc(rangeLabel())}).<br>` +
+        '<b>PDF report</b>: choose <b>Save as PDF</b> in the print window.<br>' +
+        '<b>Copy link</b>: a read-only link to text or email. It works on phones, and the games travel inside the link.<br>' +
+        '<b>Share file</b>: the same read-only view as a file to attach. <b>PNG</b>: a picture of the court and tables.';
+  }
+  const pageTitle = () => (state.team.trim() ? state.team.trim() + ' · ' : '') + '3PT Shot Tracker';
+
+  // ---------- Teams ----------
+  const teamSel = $('#teams');
+  function refreshTeams() {
+    const names = Object.keys(teams).sort((a, b) => a.localeCompare(b));
+    teamSel.innerHTML = '';
+    teamSel.add(new Option(names.length ? `Saved teams (${names.length})` : 'No saved teams yet', ''));
+    names.forEach(n => {
+      const d = cleanData(teams[n]);
+      teamSel.add(new Option(`${n}  (${d.games.length} game${d.games.length === 1 ? '' : 's'}, ${d.shots.length} shot${d.shots.length === 1 ? '' : 's'})`, n));
+    });
+    const cur = state.team.trim();
+    teamSel.value = teams[cur] ? cur : '';
+    $('#del-team').disabled = !teams[cur];
+  }
+  teamSel.addEventListener('change', () => {
+    const n = teamSel.value;
+    if (!n || !teams[n]) { refreshTeams(); return; }
+    setState({ team: n, ...cleanData(teams[n]) });
+  });
+  $('#new-team').addEventListener('click', () => {
+    if (!state.team.trim() && state.shots.length &&
+        !confirm('This team has no name, so its shots are not saved. Start a new team anyway?')) return;
+    setState({ team: '', ...cleanData(null) });
+    $('#team').focus();
+  });
+  $('#del-team').addEventListener('click', () => {
+    const n = state.team.trim();
+    if (!teams[n] || !confirm(`Delete saved team "${n}" and all of its games and shots?`)) return;
+    delete teams[n];
+    write(K.teams, teams);
+    setState({ team: '', ...cleanData(null) });
+  });
+  const teamEl = $('#team');
+  teamEl.value = state.team;
+  teamEl.readOnly = !!SHARED;
+  teamEl.addEventListener('input', () => { state.team = teamEl.value; write(K.cur, state); });
+  teamEl.addEventListener('change', () => { commit(); render(); });
+  teamEl.addEventListener('keydown', e => { if (e.key === 'Enter') teamEl.blur(); });
+
+  $('#undo').addEventListener('click', undo);
+
+  // ---------- Keyboard ----------
+  // While the popup is open, the jersey box keeps the cursor: digits type the number,
+  // letters are shortcuts (they never get typed into the box).
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    const typing = t instanceof Element && t.matches('input[type="text"], textarea, select');
+    if (pending) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (/^[0-9]$/.test(k) || ['backspace', 'delete', 'arrowleft', 'arrowright', 'tab', 'home', 'end'].includes(k)) {
+        if (t !== jerseyEl && /^[0-9]$/.test(k)) { e.preventDefault(); setJersey(k); jerseyEl.setSelectionRange(1, 1); }
+        return;
+      }
+      const ty = TYPES.find(y => y.key === k);
+      const df = DEFENSE.find(d => d.key === k);
+      if (k === 'escape') closeLogger();
+      else if (k === 'm' || k === 'enter') logShot(true);
+      else if (k === 'x') logShot(false);
+      else if (ty) setType(ty.id, !prefs.types.includes(ty.id));
+      else if (df) setDef(df.id);
+      else if (t === jerseyEl && k.length === 1) { /* swallow other letters so they don't land in the box */ }
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (typing) return;
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  });
+
+  // ---------- Files: Save (.csv), Open (.csv), Download PNG ----------
+  const fileBase = () => (state.team.trim() || 'team').replace(/[\\/:*?"<>|]/g, '');
+  function download(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+
+  // CSV column for each shot type (a new type with no entry here uses its id as the column name).
+  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition' };
+  const TYPE_COL_OLD = { drib: ['off_dribble'] };   // older files used these names
+  const typeCol = id => TYPE_COL[id] || id;
+  // on_ball_screen / off_ball_screen are worked out from the type boxes, so Open file doesn't need them.
+  const splitCol = c => c.name.toLowerCase().replace(/[^a-z]+/g, '_');
+  const CSV_COLS = ['team', 'game_no', 'game', 'jersey', 'player_name', 'zone', 'made', ...TYPE_IDS.map(typeCol),
+                    ...SCREEN_SPLITS.map(splitCol), 'defense', 'position', 'x_ft_from_hoop', 'y_ft_from_hoop', 'logged_at'];
+
+  $('#csv').addEventListener('click', () => {
+    if (!state.shots.length && !confirm('No shots logged yet. Save an empty file anyway?')) return;
+    const q = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+    const gameNo = Object.fromEntries(state.games.map((g, i) => [g.id, i + 1]));
+    const lines = [CSV_COLS.join(',')];
+    state.games.forEach(g => state.shots.filter(s => s.g === g.id).forEach(s => {
+      const has = id => s.types.includes(id) ? 1 : 0;
+      lines.push([q(state.team.trim()), gameNo[s.g], q(g.label), s.jersey, q(s.jersey ? playerName(s.jersey) : ''),
+        q(ZONE[s.zone].name), s.made ? 1 : 0, ...TYPE_IDS.map(has), ...SCREEN_SPLITS.map(c => matches(s, c.needs) ? 1 : 0),
+        s.def ? DEF[s.def].name : '', s.pos || '',
+        ((s.x - CX) / 10).toFixed(1), ((s.y - CY) / 10).toFixed(1), s.t ? new Date(s.t).toISOString() : ''].join(','));
+    }));
+    download(new Blob(['﻿' + lines.join('\n') + '\n'], { type: 'text/csv' }), `${fileBase()} - 3PT shots.csv`);
+  });
+
+  function parseCSV(text) {
+    const rows = []; let row = [], cur = '', inQ = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+        else cur += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); rows.push(row); row = []; cur = '';
+      } else cur += c;
+    }
+    if (cur || row.length) { row.push(cur); rows.push(row); }
+    return rows;
+  }
+
+  $('#open').addEventListener('click', () => $('#file').click());
+  $('#file').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const rows = parseCSV(await file.text());
+      const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+      const col = n => head.indexOf(n);
+      if (col('zone') < 0 || col('made') < 0) throw new Error('it needs at least "zone" and "made" columns (use a file made with Save file).');
+      const zoneByName = Object.fromEntries(ZONES.map(z => [z.name.toLowerCase(), z.id]));
+      const defByName = Object.fromEntries(DEFENSE.flatMap(d => [[d.id, d.id], [d.name.toLowerCase(), d.id]]));
+      const yes = v => /^(1|yes|y|true|made)$/i.test(v);
+      let team = '';
+      const games = new Map();   // key -> { id, label, order }
+      const roster = {};
+      const shots = [];
+      for (const r of rows) {
+        const get = n => col(n) >= 0 ? String(r[col(n)] ?? '').trim() : '';
+        if (r.every(c => !String(c).trim())) continue;
+        team = team || get('team');
+        const xf = parseFloat(get('x_ft_from_hoop')), yf = parseFloat(get('y_ft_from_hoop'));
+        let x = isFinite(xf) ? CX + xf * 10 : null, y = isFinite(yf) ? CY + yf * 10 : null;
+        const zone = zoneByName[get('zone').toLowerCase()] || (x !== null && y !== null ? classify(x, y) : null);
+        if (!zone) continue;
+        if (x === null || y === null) [x, y] = ZONE[zone].at;
+        const key = get('game_no') || get('game') || '1';
+        if (!games.has(key)) {
+          const num = parseFloat(get('game_no'));
+          games.set(key, { id: games.size + 1, label: get('game') || `Game ${key}`, order: isFinite(num) ? num : games.size + 1 });
+        }
+        const jersey = okJersey(get('jersey').replace(/^#/, ''));
+        const pos = okPos(get('position').toUpperCase());
+        if (jersey) {
+          const prev = roster[jersey] || { name: '', pos: '' };
+          roster[jersey] = { name: get('player_name') || prev.name, pos: pos || prev.pos };
+        }
+        const t = Date.parse(get('logged_at'));
+        shots.push({
+          g: games.get(key).id, jersey, zone, made: yes(get('made')),
+          types: TYPE_IDS.filter(id => [typeCol(id), ...(TYPE_COL_OLD[id] || [])].some(c => yes(get(c)))),
+          def: defByName[get('defense').toLowerCase()] || '', pos,
+          x: +x.toFixed(1), y: +y.toFixed(1), t: isFinite(t) ? t : 0,
+        });
+      }
+      const gameList = [...games.values()].sort((a, b) => a.order - b.order).map(({ id, label }) => ({ id, label, t: 0 }));
+      if (!team) team = file.name.replace(/\.csv$/i, '').replace(/\s*-\s*3PT shots$/i, '').trim();
+      if (teams[team] && !confirm(`"${team}" is already saved in this browser. Replace it with the file (${gameList.length} games, ${shots.length} shots)?`)) return;
+      setState({ team, ...cleanData({ games: gameList, roster, shots }) });
+      commit();
+    } catch (err) {
+      alert('Could not open that file: ' + err.message);
+    }
+  });
+
+  // The court as it looks right now, in light colors (used by the PNG and the PDF report).
+  function courtSVG() {
+    const savedPending = pending, savedHi = highlight;
+    pending = null; highlight = null;
+    forceLight = true; render(); hover.removeAttribute('d');
+    const court = svg.innerHTML;
+    forceLight = false;
+    pending = savedPending; highlight = savedHi;
+    render();
+    return court;
+  }
+
+  $('#png').addEventListener('click', () => {
+    const court = courtSVG();
+    const pool = visibleShots();
+    const cols = columns();
+    const ai = cols.findIndex(c => sameFilter(c.f, prefs.filter));
+    const font = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
+    const headH = 92, vx = -14, vy = -14, courtW = 528;
+    const colW = 68, tx0 = courtW - 14 + 18, cx = cols.map((c, i) => tx0 + 168 + (i + 1) * colW);
+    const tableRight = cx[cx.length - 1] + 6;
+    const tableW = 168 + cols.length * colW + 44, vw = Math.max(courtW + tableW, 1000);
+    const all = tally(pool);
+    const view = viewLabel().replace(/^./, c => c.toUpperCase());
+
+    // Measure text so labels never collide or run off the edge
+    const mctx = document.createElement('canvas').getContext('2d');
+    const textW = (str, size) => { mctx.font = `${size}px ${font}`; return mctx.measureText(str).width; };
+    const wrap = (str, size, maxW) => {
+      const lines = []; let cur = '';
+      str.split(' · ').forEach(p => {
+        const test = cur ? `${cur} · ${p}` : p;
+        if (cur && textW(test, size) > maxW) { lines.push(cur); cur = p; } else cur = test;
+      });
+      if (cur) lines.push(cur);
+      return lines;
+    };
+
+    let lx = vx + 12;
+    const legend = TONES.map((t, i) => {
+      const x = lx; lx += 19 + textW(`${t.name} ${RANGES[i]}`, 11.5) + 22;
+      return `<rect x="${x}" y="${vy - 30}" width="13" height="13" rx="3" fill="${t.light}" stroke="rgba(11,11,11,0.15)"/>` +
+             `<text x="${x + 19}" y="${vy - 19.5}" font-size="11.5" fill="#191919">${esc(t.name)} <tspan fill="#666666">${esc(RANGES[i])}</tspan></text>`;
+    }).join('') +
+      `<rect x="${lx + 10}" y="${vy - 30}" width="13" height="13" rx="3" fill="#ffffff" stroke="#666666" stroke-width="1.5"/>` +
+      `<text x="${lx + 29}" y="${vy - 19.5}" font-size="11.5" fill="#666666">Under ${MIN_SHOTS} shots</text>` +
+      `<text x="${lx + 29 + textW(`Under ${MIN_SHOTS} shots`, 11.5) + 32}" y="${vy - 19.5}" font-size="11.5" fill="#666666">Court shows: ${esc(filterName(prefs.filter))}</text>`;
+
+    // Shooting splits (right column)
+    let tbl = `<text x="${tx0}" y="6" font-size="11" font-weight="600" fill="#666666">ZONE</text>`;
+    cols.forEach((c, i) => {
+      const words = c.lines.map(w => w.toUpperCase());
+      const fill = i === ai ? '#191919' : '#666666';
+      tbl += `<text x="${cx[i]}" y="${6 - (words.length - 1) * 13}" font-size="11" font-weight="600" fill="${fill}" text-anchor="end">` +
+        words.map((w, j) => `<tspan x="${cx[i]}" dy="${j ? 13 : 0}">${esc(w)}</tspan>`).join('') + `</text>`;
+    });
+    if (ai >= 0) tbl += `<rect x="${cx[ai] - colW + 6}" y="16" width="${colW}" height="${ROWS.length * 40 + 6}" fill="rgba(11,11,11,0.04)"/>`;
+    const data = splitsData(cols, pool);
+    const totalA = data[data.length - 1].cells[ai].a;
+    let y = 22;
+    data.forEach(({ row, cells }) => {
+      tbl += `<line x1="${tx0}" x2="${tableRight}" y1="${y}" y2="${y}" stroke="#e7e7e7" stroke-width="${row.cls === 'group' ? 2 : 1}"/>`;
+      if (row.zone) {
+        const t = toneFor(cells[ai].m, cells[ai].a);
+        tbl += t ? `<rect x="${tx0}" y="${y + 8}" width="10" height="10" rx="2.5" fill="${t.light}"/>`
+                 : `<rect x="${tx0 + .75}" y="${y + 8.75}" width="8.5" height="8.5" rx="2" fill="none" stroke="#999999" stroke-width="1.5"/>`;
+      }
+      const bold = row.cls === 'total';
+      const nx = tx0 + (row.zone ? 16 : 0);
+      const fq = row.cls !== 'total' && cells[ai].a ? `${share(cells[ai].a, totalA)} of threes` : '';
+      tbl += `<text x="${nx}" y="${y + (fq ? 17 : 22)}" font-size="13" font-weight="${bold ? 700 : 500}" fill="#191919">${esc(row.name)}</text>`;
+      if (fq) tbl += `<text x="${nx}" y="${y + 31}" font-size="10.5" fill="#666666">${fq}</text>`;
+      cells.forEach((c, i) => {
+        tbl += c.a
+          ? `<text x="${cx[i]}" y="${y + 17}" font-size="13" font-weight="${bold ? 700 : 600}" fill="#191919" text-anchor="end">${pct(c)}</text>` +
+            `<text x="${cx[i]}" y="${y + 31}" font-size="10.5" fill="#666666" text-anchor="end">${c.m}/${c.a}</text>`
+          : `<text x="${cx[i]}" y="${y + 22}" font-size="13" fill="#666666" text-anchor="end">—</text>`;
+      });
+      y += 40;
+    });
+
+    // Top shooters (below the splits)
+    const SD = shootersData();
+    const list = prefs.showAllShooters ? SD.rows : SD.rows.slice(0, TOP_N);
+    let sy = y + 36;
+    tbl += `<text x="${tx0}" y="${sy}" font-size="11" font-weight="600" fill="#666666">TOP 3PT SHOOTERS · ${esc(rangeLabel().toUpperCase())}</text>`;
+    sy += 10;
+    const pctX = tx0 + 178, tendX = tx0 + 196, tendW = tableRight - tendX;
+    const shooterBlock = (label, sub, shots, team) => {
+      const t = tally(shots), d = tendencies(shots);
+      const lines = [
+        ...wrap(tendLine1(d), 10.5, tendW).map(l => [l, 10.5, '#191919']),
+        ...wrap(tendLine2(d), 10, tendW).map(l => [l, 10, '#666666']),
+      ];
+      let s = `<line x1="${tx0}" x2="${tableRight}" y1="${sy}" y2="${sy}" stroke="#e7e7e7" stroke-width="${team ? 2 : 1}"/>` +
+        `<text x="${tx0}" y="${sy + 17}" font-size="13" font-weight="700" fill="#191919">${esc(label)}</text>` +
+        (sub ? `<text x="${tx0}" y="${sy + 31}" font-size="10.5" fill="#666666">${esc(sub)}</text>` : '') +
+        `<text x="${pctX}" y="${sy + 17}" font-size="13" font-weight="600" fill="#191919" text-anchor="end">${pct(t)}</text>` +
+        `<text x="${pctX}" y="${sy + 31}" font-size="10.5" fill="#666666" text-anchor="end">${t.m}/${t.a} · ${SD.nGames ? (t.a / SD.nGames).toFixed(1) : 0}/g</text>` +
+        lines.map(([l, size, fill], i) => `<text x="${tendX}" y="${sy + 17 + i * 14}" font-size="${size}" fill="${fill}">${esc(l)}</text>`).join('');
+      sy += Math.max(40, 26 + (lines.length - 1) * 14);
+      return s;
+    };
+    list.forEach(r => {
+      const pos = playerPos(r.j, r.shots);
+      tbl += shooterBlock(`#${r.j}${pos ? ' ' + pos : ''}`, playerName(r.j), r.shots, false);
+    });
+    if (!list.length) { tbl += `<text x="${tx0}" y="${sy + 18}" font-size="11" fill="#666666">No jersey numbers logged yet.</text>`; sy += 30; }
+    tbl += shooterBlock('Team', '', SD.pool, true);
+
+    const bottom = Math.max(vy + 498, sy + 16);
+    const vh = bottom - vy;
+    const out =
+      `<svg xmlns="${NS}" viewBox="${vx} ${vy - headH} ${vw} ${vh + headH}" width="${vw * 2}" height="${(vh + headH) * 2}" font-family="${font}">` +
+      `<rect x="${vx}" y="${vy - headH}" width="${vw}" height="${vh + headH}" fill="#ffffff"/>` +
+      `<text x="${vx + 12}" y="${vy - headH + 32}" font-size="22" font-weight="700" fill="#191919">${esc(state.team.trim() || 'Untitled team')}</text>` +
+      `<text x="${vx + 12}" y="${vy - headH + 51}" font-size="12.5" fill="#666666">${all.a ? `3PT: ${all.m}/${all.a} (${pct(all)})` : 'No threes logged'} · ${esc(view)} · College 3-point line · ${new Date().toLocaleDateString()}</text>` +
+      legend + court + tbl + `</svg>`;
+
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = vw * 2; c.height = (vh + headH) * 2;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => download(b, `${fileBase()} - 3PT shot chart.png`), 'image/png');
+    };
+    img.onerror = () => alert('Sorry, the image export failed in this browser.');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(out);
+  });
+
+  // ---------- Coach report: a print layout you save as a PDF from the print window ----------
+  // Team sections use the same view as the screen (Stats from games + any player / position / defense filter).
+  // Player sections and the full shooters table use every shot in the Stats from games, like the on-screen shooters table.
+  const reportEl = $('#report');
+  const reportTitle = () => `${state.team.trim() || 'Team'} - 3PT scouting report (${rangeLabel()})`;
+
+  // ---------- Scouting analysis: the rules that turn the numbers into bullet points ----------
+  const p100 = t => (t.a ? t.m / t.a * 100 : 0);
+  const isGood = t => p100(t) >= BANDS[2];
+  const isPoor = t => p100(t) < BANDS[1];
+  const fmt = t => `${pct(t)} (${t.m}/${t.a})`;
+  const pps = t => (t.a ? (t.m * 3 / t.a).toFixed(2) : '—');   // points per three attempted
+  const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+  // Ways of shooting, in report order. A screen three counts twice: as C&S / pull-up, and as off-ball / on-ball screen.
+  const WAYS = [
+    ...['cs', 'drib'].filter(id => TYPE[id]).map(id => ({ id, name: TYPE[id].name, test: s => s.types.includes(id) })),
+    ...SCREEN_SPLITS.map(c => ({ id: c.id, name: c.name, test: s => matches(s, c.needs) })),
+    { id: 'otherscreen', name: 'Other screen', test: s => s.types.includes('screen') && !splitOfShot(s) },
+    ...TYPES.filter(t => !['cs', 'drib', 'screen'].includes(t.id)).map(t => ({ id: t.id, name: t.name, test: s => s.types.includes(t.id) })),
+  ];
+  const NONE = { m: 0, a: 0 };
+  function profileOf(shots, nG) {
+    const by = f => tally(shots.filter(f));
+    const P = { ...tally(shots), shots, nG, perGame: shots.length / nG };
+    P.way = Object.fromEntries(WAYS.map(w => [w.id, by(w.test)]));
+    P.zone = Object.fromEntries(ZONES.map(z => [z.id, by(s => s.zone === z.id)]));
+    P.left = by(s => s.zone === 'LC' || s.zone === 'LW');
+    P.right = by(s => s.zone === 'RC' || s.zone === 'RW');
+    P.corner = by(s => ZONE[s.zone].group === 'corner');
+    P.atb = by(s => ZONE[s.zone].group === 'atb');
+    P.screen = by(s => s.types.includes('screen'));
+    P.open = by(s => s.def === DEFENSE[0].id);
+    P.cont = by(s => s.def === DEFENSE[1].id);
+    P.tagged = P.open.a + P.cont.a;
+    return P;
+  }
+  const way = (P, id) => P.way[id] || NONE;
+  const zoneList = P => ZONES.map(z => ({ z, ...P.zone[z.id] }));
+  const bestZone = P => zoneList(P).filter(x => x.a >= MIN_SHOTS).sort((p, q) => p100(q) - p100(p) || q.a - p.a)[0];
+  function favZone(shots) {
+    return ZONES.map(z => ({ z, a: shots.filter(s => s.zone === z.id).length })).reduce((b, x) => (x.a > b.a ? x : b));
+  }
+  function sideLean(P, min) {   // { side: 'left'|'right', pct } when one side has SCOUT.lean % of wing + corner threes
+    const n = P.left.a + P.right.a;
+    if (n < min) return null;
+    const lp = Math.round(P.left.a / n * 100);
+    if (lp >= SCOUT.lean) return { side: 'left', pct: lp };
+    if (100 - lp >= SCOUT.lean) return { side: 'right', pct: 100 - lp };
+    return null;
+  }
+  // Keeps the highest-scoring keys (scores roughly = made threes the key is about, so the biggest problems come first).
+  function topKeys(list) { return list.sort((p, q) => q.score - p.score).slice(0, SCOUT.keys).map(k => k.html); }
+
+  function heatBullets(P, min) {
+    if (!P.a) return [];
+    const out = [], zs = zoneList(P);
+    const rated = zs.filter(x => x.a >= MIN_SHOTS).sort((p, q) => p100(q) - p100(p) || q.a - p.a);
+    if (rated.length >= 2 && p100(rated[0]) > p100(rated[rated.length - 1])) {
+      const hi = rated[0], lo = rated[rated.length - 1];
+      out.push(`<b>Hot / cold:</b> best from the ${lower(hi.z.name)}, ${fmt(hi)}. Worst from the ${lower(lo.z.name)}, ${fmt(lo)}.`);
+    }
+    out.push('<b>Where their threes come from:</b> ' +
+      zs.filter(x => x.a).sort((p, q) => q.a - p.a).map(x => `${lower(x.z.name)} ${share(x.a, P.a)}`).join(' · ') + '.');
+    zs.forEach(x => {
+      if (x.a >= min && x.a / P.a >= 0.2 && isPoor(x))
+        out.push(`<b>Lots of shots, little return:</b> ${share(x.a, P.a)} of threes come from the ${lower(x.z.name)}, but only ${fmt(x)} go in.`);
+      else if (x.a >= MIN_SHOTS && x.a / P.a <= 0.15 && p100(x) >= BANDS[3])
+        out.push(`<b>Hot but rarely used:</b> the ${lower(x.z.name)}, ${fmt(x)} on just ${share(x.a, P.a)} of threes.`);
+    });
+    if (P.corner.a && P.atb.a)
+      out.push(`<b>Corners vs above the break:</b> corners are ${share(P.corner.a, P.a)} of threes at ${fmt(P.corner)}; ` +
+        `above the break ${share(P.atb.a, P.a)} at ${fmt(P.atb)}.`);
+    const lean = sideLean(P, min);
+    const better = P.left.a >= min && P.right.a >= min && Math.abs(p100(P.left) - p100(P.right)) >= 10
+      ? ` Better from the ${p100(P.left) > p100(P.right) ? 'left' : 'right'}.` : '';
+    if (lean) out.push(`<b>Side preference:</b> ${lean.pct}% of wing and corner threes are on the ${lean.side} side (left ${fmt(P.left)}, right ${fmt(P.right)}).${better}`);
+    else if (P.left.a + P.right.a >= min) out.push(`<b>Both sides:</b> shoots from both (left ${fmt(P.left)}, right ${fmt(P.right)}).${better}`);
+    const spots = WAYS.map(w => {
+      const s = P.shots.filter(w.test);
+      if (s.length < min) return '';
+      const f = favZone(s);
+      return `${lower(w.name)} from the ${lower(f.z.name)} (${share(f.a, s.length)})`;
+    }).filter(Boolean);
+    if (spots.length) out.push(`<b>Favorite spot by shot type:</b> ${spots.join(' · ')}.`);
+    return out;
+  }
+
+  function teamBullets(P, SD, min) {
+    if (!P.a) return ['No threes logged in these games yet.'];
+    const out = [], cs = way(P, 'cs'), dr = way(P, 'drib'), tr = way(P, 'trans');
+    out.push(`<b>Volume:</b> ${P.perGame.toFixed(1)} threes a game, ${(P.m / P.nG).toFixed(1)} made. ${fmt(P)} is ${pps(P)} points per three.`);
+    if (cs.a + dr.a >= min) {
+      const c = cs.a / (cs.a + dr.a);
+      const style = c >= 0.7 ? 'Mostly a spot-up team' : c <= 0.45 ? 'Creates a lot off the dribble' : 'Mix of spot-ups and pull-ups';
+      out.push(`<b>${style}:</b> catch & shoot is ${share(cs.a, P.a)} of threes at ${fmt(cs)}; pull-ups ${share(dr.a, P.a)} at ${fmt(dr)}.`);
+    }
+    if (P.screen.a) {
+      out.push(`<b>Off screens:</b> ${share(P.screen.a, P.a)} of threes, ${fmt(P.screen)}. ` +
+        SCREEN_SPLITS.map(c => { const t = way(P, c.id); return `${c.name}: ${share(t.a, P.a)} of threes${t.a ? `, ${fmt(t)}` : ''}`; }).join('. ') + '.');
+    }
+    if (tr.a) out.push(`<b>Transition:</b> ${share(tr.a, P.a)} of threes, ${fmt(tr)}.`);
+    if (P.tagged) out.push(`<b>Open vs contested:</b> ${share(P.open.a, P.tagged)} of tagged threes were open. ` +
+      `Open ${P.open.a ? fmt(P.open) : '—'}, contested ${P.cont.a ? fmt(P.cont) : '—'}.`);
+    const best = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a >= min).sort((p, q) => p100(q) - p100(p))[0];
+    if (best) out.push(`<b>Most dangerous look:</b> ${lower(best.w.name)} threes, ${pps(best)} points per shot (${fmt(best)}).`);
+    const vol = SD.rows.slice().sort((p, q) => q.a - p.a).slice(0, 2);
+    if (vol.length === 2 && SD.pool.length)
+      out.push(`<b>Who takes them:</b> ${vol.map(r => esc(playerLabel(r.j))).join(' and ')} take ${share(vol[0].a + vol[1].a, SD.pool.length)} of the team's threes.`);
+    return out;
+  }
+
+  // Team "how to defend" keys (the top SCOUT.keys), plus who to guard and who to help off.
+  function gamePlan(P, SD, min) {
+    const K = [], add = (score, html) => K.push({ score, html });
+    const sh = t => share(t.a, P.a);
+    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans');
+    if (off.a >= min) {
+      if (isGood(off)) add(off.m, `<b>Off-ball screens:</b> ${sh(off)} of their threes, ${fmt(off)}. Lock and trail shooters on pindowns and staggers; talk through every screen.`);
+      else if (isPoor(off)) add(0.5, `<b>Off-ball screens:</b> only ${fmt(off)}. OK to go under or shoot the gap instead of chasing.`);
+    }
+    if (on.a >= min) {
+      if (isGood(on)) add(on.m, `<b>Ball screens:</b> ${sh(on)} of their threes, ${fmt(on)}. Go over the screen with the big up at the level; no going under or deep drop on shooters.`);
+      else if (isPoor(on)) add(0.5, `<b>Ball screens:</b> pull-ups off ball screens only ${fmt(on)}. Going under or dropping is OK.`);
+    } else if (dr.a >= min) {
+      if (isGood(dr)) add(dr.m, `<b>Pull-ups:</b> ${fmt(dr)}. Pressure the ball handlers; no space off the dribble.`);
+      else if (isPoor(dr)) add(0.5, `<b>Pull-ups:</b> only ${fmt(dr)}. Can give ball handlers space and protect the drive.`);
+    }
+    const manyOpen = P.tagged >= min && P.open.a / P.tagged >= 0.65 && isGood(P.open);
+    const openNote = manyOpen ? ` ${share(P.open.a, P.tagged)} of their tagged threes were open, and they hit ${fmt(P.open)} of those.` : '';
+    if (cs.a >= min && isGood(cs)) {
+      add(cs.m, `<b>Closeouts:</b> catch & shoot ${fmt(cs)} on ${sh(cs)} of threes.${openNote} No rhythm catches: stay home on shooters, short help only, high hands on closeouts.`);
+    } else {
+      if (cs.a >= min && isPoor(cs)) add(0.5, `<b>Closeouts:</b> catch & shoot only ${fmt(cs)}. Can help and recover; close out under control.`);
+      if (manyOpen) add(P.open.m * 0.6, `<b>Stay home:</b>${openNote} Don't over-help off shooters.`);
+    }
+    if (tr.a >= 3 && tr.a / P.a >= 0.15) add(tr.m + 1, `<b>Transition:</b> ${sh(tr)} of threes come in transition (${fmt(tr)}). Sprint back and match up to shooters before the ball.`);
+    if (P.open.a >= min && P.cont.a >= min && p100(P.open) - p100(P.cont) >= 10)   // score: extra makes if contested shots went in at the open rate
+      add((p100(P.open) - p100(P.cont)) / 100 * P.cont.a, `<b>Contest everything:</b> ${fmt(P.open)} open vs ${fmt(P.cont)} contested.`);
+    zoneList(P).forEach(x => {
+      if (x.a >= min && x.a / P.a >= 0.15 && p100(x) >= BANDS[3])
+        add(x.m, x.z.group === 'corner'
+          ? `<b>Don't help off the ${lower(x.z.name)}:</b> ${fmt(x)} on ${sh(x)} of their threes.`
+          : `<b>Take away the ${lower(x.z.name)}:</b> ${fmt(x)} on ${sh(x)} of their threes. Deny catches there.`);
+    });
+    const people = [];
+    const good = SD.rows.filter(r => r.a >= SCOUT.playerMin && isGood(r)).sort((p, q) => q.m - p.m);
+    const must = good.filter(r => r.a / SD.nGames >= 2), sneaky = good.filter(r => r.a / SD.nGames < 2);
+    const help = SD.rows.filter(r => r.a >= 10 && isPoor(r));
+    const rare = SD.rows.filter(r => r.a / SD.nGames < 1);
+    if (must.length) people.push(`<b>Must guard:</b> ${must.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.`);
+    if (sneaky.length) people.push(`<b>Low volume, but makes them:</b> ${sneaky.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.`);
+    if (help.length) people.push(`<b>Can help off:</b> ${help.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.`);
+    if (rare.length) people.push(`<b>Rarely shoot threes</b> (under 1 a game): ${rare.map(r => `#${esc(r.j)}`).join(', ')}.`);
+    return { keys: topKeys(K), people };
+  }
+
+  function gameBullets(games, pool) {
+    const avg = p100(tally(pool)), out = [];
+    const rows = games.map(g => { const shots = pool.filter(s => s.g === g.id); return { g, shots, ...tally(shots) }; });
+    const played = rows.filter(x => x.a);
+    if (played.length >= 2) {
+      const hi = played.reduce((b, x) => (p100(x) > p100(b) ? x : b)), lo = played.reduce((b, x) => (p100(x) < p100(b) ? x : b));
+      out.push(`<b>Trend:</b> ${played.map(x => pct(x)).join(' → ')}. Best: ${esc(hi.g.label)} ${fmt(hi)}. Worst: ${esc(lo.g.label)} ${fmt(lo)}.`);
+    }
+    rows.forEach(x => {
+      if (!x.a) { out.push(`<b>${esc(x.g.label)}:</b> no threes logged.`); return; }
+      const bits = [];
+      const diff = p100(x) - avg;
+      bits.push(fmt(x) + (played.length >= 2 ? ` (${Math.abs(diff).toFixed(1)} pts ${diff >= 0 ? 'above' : 'below'} their ${avg.toFixed(1)}% average)` : ''));
+      const byJ = new Map();
+      x.shots.forEach(s => { if (!s.jersey) return; const t = byJ.get(s.jersey) || { j: s.jersey, m: 0, a: 0 }; t.a++; if (s.made) t.m++; byJ.set(s.jersey, t); });
+      const lead = [...byJ.values()].sort((p, q) => q.m - p.m || q.a - p.a)[0];
+      if (lead && lead.m) bits.push(`${esc(playerLabel(lead.j))} led with ${lead.m}/${lead.a}`);
+      const G = profileOf(x.shots, 1), cs = way(G, 'cs'), dr = way(G, 'drib');
+      if (cs.a || dr.a) bits.push(`${share(cs.a, x.a)} catch & shoot, ${share(dr.a, x.a)} pull-up`);
+      const scr = SCREEN_SPLITS.map(c => ({ c, t: way(G, c.id) })).filter(y => y.t.a);
+      if (scr.length) bits.push('off screens: ' + scr.map(y => `${y.t.m}/${y.t.a} ${lower(y.c.name)}`).join(', '));
+      const tr = way(G, 'trans');
+      if (tr.a) bits.push(`${tr.m}/${tr.a} in transition`);
+      const bz = bestZone(G);
+      if (bz && bz.m) bits.push(`best spot ${lower(bz.z.name)} ${bz.m}/${bz.a}`);
+      if (G.tagged) bits.push(`${share(G.open.a, G.tagged)} open`);
+      out.push(`<b>${esc(x.g.label)}:</b> ${bits.join(' · ')}.`);
+    });
+    return out;
+  }
+
+  // One player's section: role, tendencies and up to SCOUT.keys "defend" keys.
+  function playerSection(r, court, games) {
+    const nG = games.length, P = profileOf(r.shots, nG), min = SCOUT.minPlayer;
+    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans');
+    const habit = t => t.a >= 3 && t.a / P.a * 100 >= SCOUT.habit;
+    const roles = [];
+    if (cs.a + dr.a >= min && cs.a / (cs.a + dr.a) >= 0.7) roles.push('Spot-up shooter');
+    if (cs.a + dr.a >= min && dr.a / (cs.a + dr.a) >= 0.5) roles.push('Shot creator off the dribble');
+    if (habit(off)) roles.push('Shooter off screens');
+    if (habit(on)) roles.push('Pick-and-roll shooter');
+    if (habit(tr)) roles.push('Transition shooter');
+    if (P.corner.a >= 3 && P.corner.a / P.a >= 0.5) roles.push('Corner specialist');
+    roles.push(P.perGame >= 5 ? 'High volume' : P.perGame >= 2.5 ? 'Regular volume' : 'Low volume');
+
+    const T = [];
+    const diet = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a);
+    T.push(diet.length
+      ? '<b>Shot diet:</b> ' + diet.map(x => `${lower(x.w.name)} ${share(x.a, P.a)} (${x.a >= 3 ? `${pct(x)}, ` : ''}${x.m}/${x.a})`).join(' · ') + '.'
+      : '<b>Shot diet:</b> no shot types tagged.');
+    const bz = bestZone(P);
+    T.push('<b>Where:</b> ' + zoneList(P).filter(x => x.a).sort((p, q) => q.a - p.a).map(x => `${lower(x.z.name)} ${share(x.a, P.a)}`).join(' · ') +
+      `.${bz ? ` Best: ${lower(bz.z.name)} ${fmt(bz)}.` : ''}`);
+    const lean = sideLean(P, min);
+    if (lean) T.push(`<b>Side:</b> ${lean.pct}% of wing and corner threes from the ${lean.side} side.`);
+    if (P.tagged) T.push(`<b>Open / contested:</b> ${share(P.open.a, P.tagged)} of tagged threes open. ` +
+      `Open ${P.open.a ? fmt(P.open) : '—'}, contested ${P.cont.a ? fmt(P.cont) : '—'}.`);
+    if (nG >= 2) T.push('<b>Game by game:</b> ' + games.map(g => { const t = tally(r.shots.filter(s => s.g === g.id)); return t.a ? `${t.m}/${t.a}` : '–'; }).join(' · ') + '.');
+
+    const K = [], add = (score, html) => K.push({ score, html });
+    if (P.a >= 10 && isGood(P) && P.perGame >= 2.5) add(1000, '<b>Top threat from three:</b> run off the line; no rhythm catches.');
+    else if (P.a >= 10 && isPoor(P)) add(900, `<b>Can sag off:</b> ${fmt(P)}. Help off and live with the three.`);
+    else if (P.perGame < 1.5) add(800, P.a >= 4 && isGood(P)
+      ? `<b>Low volume but makes them</b> (${fmt(P)}): still close out.`
+      : `<b>Low volume</b> (${P.perGame.toFixed(1)} a game): can help off.`);
+    if (on.a >= min) {
+      if (isGood(on)) add(on.m * 10, `<b>Ball screens:</b> ${fmt(on)} pulling up. Go over; big up at the level.`);
+      else if (isPoor(on)) add(5, `<b>Ball screens:</b> only ${fmt(on)} pulling up. Can go under.`);
+    } else if (dr.a >= min) {
+      if (isGood(dr)) add(dr.m * 10, `<b>Pull-ups:</b> ${fmt(dr)}. Go over screens, not under; crowd the ball.`);
+      else if (isPoor(dr)) add(5, `<b>Pull-ups:</b> only ${fmt(dr)}. Can go under screens and take away the drive.`);
+    }
+    if (off.a >= min) {
+      if (isGood(off)) add(off.m * 10, `<b>Off-ball screens:</b> ${fmt(off)}. Lock and trail; no clean looks coming off.`);
+      else if (isPoor(off)) add(5, `<b>Off-ball screens:</b> only ${fmt(off)}. Can go under or switch.`);
+    }
+    if (cs.a >= min) {
+      if (isGood(cs)) add(cs.m * 9, `<b>Catch & shoot:</b> ${fmt(cs)}. Stay attached; high-hand closeouts, no help off.`);
+      else if (isPoor(cs)) add(4, `<b>Catch & shoot:</b> only ${fmt(cs)}. Close out short and under control.`);
+    }
+    if (tr.a >= 3 && tr.a / P.a * 100 >= 20) add(tr.m * 8 + 3, `<b>Transition:</b> ${share(tr.a, P.a)} of threes on the run. Find early.`);
+    if (P.corner.a >= min && P.corner.a / P.a >= 0.4 && isGood(P.corner)) add(P.corner.m * 8, `<b>Corners:</b> ${fmt(P.corner)}. Don't help off in the corner.`);
+    if (P.open.a >= min && P.cont.a >= min) {
+      if (p100(P.cont) >= p100(P.open)) add(P.cont.m * 8, `<b>Hits contested threes</b> (${pct(P.cont)} vs ${pct(P.open)} open): a late contest isn't enough; take away the catch.`);
+      else if (p100(P.open) - p100(P.cont) >= 15) add(6, `<b>Much worse contested</b> (${pct(P.cont)} vs ${pct(P.open)} open): contest every shot.`);
+    }
+    if (lean && isGood(P)) add(3, `<b>Favors the ${lean.side} side</b> (${lean.pct}%): shade that way.`);
+    const keys = topKeys(K);
+
+    const pos = playerPos(r.j, r.shots), name = playerName(r.j);
+    return `<div class="r-player"><div class="mini">${court}</div><div class="info">` +
+      `<div class="ph"><div><span class="pn">#${esc(r.j)}${name ? ' ' + esc(name) : ''}</span>${pos ? ` <span class="pp">${esc(pos)}</span>` : ''}</div>` +
+      `<div class="ps">${r.m}/${r.a} · ${pct(r)} · ${P.perGame.toFixed(1)} 3PA/g</div></div>` +
+      `<div class="pr">${roles.map(esc).join(' · ')}</div>` +
+      `<h4>Tendencies</h4><ul>${T.map(t => `<li>${t}</li>`).join('')}</ul>` +
+      `<h4>How to defend</h4><ul class="keys">${(keys.length ? keys : ['<span class="muted">No clear pattern yet. Small sample.</span>']).map(k => `<li>${k}</li>`).join('')}</ul>` +
+      '</div></div>';
+  }
+
+  // The court for one player (every shot of theirs in the Stats from games), with its own ids.
+  function playerCourt(j, i) {
+    const saved = { fJersey: prefs.fJersey, fPos: prefs.fPos, fDef: prefs.fDef, filter: prefs.filter };
+    Object.assign(prefs, { fJersey: j, fPos: '', fDef: '', filter: [] });
+    const inner = courtSVG();
+    Object.assign(prefs, saved);
+    return `<svg viewBox="-14 -14 528 498" font-family="${REPORT_FONT}">` +
+      inner.replace(/\sid="([^"]+)"/g, ` id="rp${i}-$1"`).replace(/url\(#/g, `url(#rp${i}-`) + '</svg>';
+  }
+  const REPORT_FONT = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
+
+  function buildReport() {
+    // The court copy gets its own ids so its hatch pattern doesn't point at the hidden on-screen court.
+    const court = courtSVG().replace(/\sid="([^"]+)"/g, ' id="rp-$1"').replace(/url\(#/g, 'url(#rp-');
+    const games = rangeGames(), nG = games.length;
+    const pool = visibleShots(), all = tally(pool);
+    const P = profileOf(pool, nG);
+    const SD = shootersData();
+    const min = SCOUT.minTeam;
+    const list = prefs.showAllShooters ? SD.rows : SD.rows.slice(0, TOP_N);
+
+    // Headline numbers
+    const tile = (label, value, sub) =>
+      `<div class="r-tile"><div class="l">${esc(label)}</div><div class="v">${esc(value)}</div><div class="s">${esc(sub)}</div></div>`;
+    const cs = way(P, 'cs');
+    let tiles = tile('3PT%', pct(all), `${all.m} of ${all.a} threes`) +
+      tile('Threes per game', all.a ? P.perGame.toFixed(1) : '—', all.a ? `${(all.m / nG).toFixed(1)} made per game` : '') +
+      tile('Catch & shoot', all.a ? share(cs.a, all.a) : '—', cs.a ? `of threes · ${fmt(cs)}` : 'none tagged') +
+      tile('Off screens', all.a ? share(P.screen.a, all.a) : '—', all.a
+        ? SCREEN_SPLITS.map(c => `${c.name.split(' ')[0]} ${share(way(P, c.id).a, all.a)}`).join(' · ') : '');
+    if (P.tagged) tiles += tile(`${DEFENSE[0].name} looks`, share(P.open.a, P.tagged), P.open.a ? `of tagged threes · ${fmt(P.open)}` : 'of tagged threes');
+
+    // Every way of shooting, with its share and efficiency
+    const wayRow = (name, t, cls = '') => `<tr class="${cls}"><td class="tl">${esc(name)}</td><td>${all.a ? share(t.a, all.a) : '—'}</td>` +
+      `<td>${t.m}/${t.a}</td><td><b>${t.a ? pct(t) : '—'}</b></td><td>${pps(t)}</td></tr>`;
+    const ways = WAYS.filter(w => w.id !== 'otherscreen' || way(P, w.id).a).map(w => wayRow(w.name, way(P, w.id))).join('') +
+      wayRow(DEFENSE[0].name, P.open, 'grp') + wayRow(DEFENSE[1].name, P.cont) + wayRow('All threes', P, 'tot');
+    const wayTable = `<table class="r-ways"><thead><tr><th class="tl">Shot type</th><th>% of threes</th><th>3PM/3PA</th><th>3P%</th><th>Pts/shot</th></tr></thead><tbody>${ways}</tbody></table>` +
+      '<div class="r-cap">Types overlap (an off-ball screen three is also a catch & shoot), so shares add to more than 100%.' +
+      (way(P, 'otherscreen').a ? ' Other screen = Off screen with neither Catch & shoot nor Pull-up checked.' : '') + '</div>';
+
+    const plan = gamePlan(P, SD, min);
+    const heat = heatBullets(P, min);
+    if (all.a && all.a < 30) heat.push(`<span class="muted">Small sample (${all.a} threes), so treat zone numbers as rough.</span>`);
+    const players = list.map((r, i) => playerSection(r, playerCourt(r.j, i), games)).join('');
+    const rest = SD.rows.filter(r => !list.includes(r));
+    render();   // the player courts changed the on-screen view while they were drawn
+
+    // Full numbers: shooters table (same players as the screen) + shooting splits
+    const shooterTR = (who, sub, shots, cls) => {
+      const t = tally(shots), d = tendencies(shots);
+      return `<tr class="${cls}"><td class="tl">${who}${sub ? `<span class="m">${esc(sub)}</span>` : ''}</td>` +
+        `<td>${t.m}/${t.a}</td><td><b>${pct(t)}</b></td><td>${(t.a / nG).toFixed(1)}</td>` +
+        `<td class="tl">${esc(d.most) || '—'}</td><td class="tl">${esc(d.best) || '<span class="muted">—</span>'}</td>` +
+        `<td class="tl">${esc(d.types) || '—'}${d.defense ? `<span class="m">${esc(d.defense)}</span>` : ''}</td></tr>`;
+    };
+    let shooterRows = list.map(r => {
+      const pos = playerPos(r.j, r.shots);
+      return shooterTR(`<b>#${esc(r.j)}</b>${pos ? ` <span class="muted">${esc(pos)}</span>` : ''}`, playerName(r.j), r.shots, '');
+    }).join('');
+    if (!list.length) shooterRows = '<tr><td class="tl muted" colspan="7">No jersey numbers logged.</td></tr>';
+    if (SD.unknown.length) shooterRows += shooterTR('No jersey #', '', SD.unknown, 'nj');
+    shooterRows += shooterTR('<b>Team</b>', '', SD.pool, 'tot');
+    const cols = columns(), ai = cols.findIndex(c => sameFilter(c.f, prefs.filter));
+    const data = splitsData(cols, pool), totalA = data[data.length - 1].cells[ai].a;
+    const on = i => (i === ai && prefs.filter.length ? 'on' : '');
+    const splitHead = `<tr><th class="tl">Zone</th><th>% of threes</th>${cols.map((c, i) => `<th class="${on(i)}">${esc(c.label)}</th>`).join('')}</tr>`;
+    const splitRows = data.map(({ row, cells }) => {
+      const t = row.zone ? toneFor(cells[ai].m, cells[ai].a) : null;
+      const sw = row.zone ? (t ? `<i class="sw" style="background:${t.light}"></i>` : '<i class="sw low"></i>') : '';
+      return `<tr class="${row.cls === 'total' ? 'tot' : row.cls === 'group' ? 'grp' : ''}"><td class="tl">${sw}${esc(row.name)}</td>` +
+        `<td>${row.cls === 'total' ? '' : (cells[ai].a ? share(cells[ai].a, totalA) : '—')}</td>` +
+        cells.map((c, i) => `<td class="${on(i)}">${c.a ? `<b>${pct(c)}</b> <span class="n">${c.m}/${c.a}</span>` : '<span class="muted">—</span>'}</td>`).join('') +
+        '</tr>';
+    }).join('');
+
+    const legend = TONES.map((t, i) => `<span><i class="sw" style="background:${t.light}"></i>${esc(t.name)} ${esc(RANGES[i])}</span>`).join('') +
+      `<span><i class="sw low"></i>Under ${MIN_SHOTS} shots</span>` + (prefs.showShots ? '<span>&#9679; made</span><span>&#10005; missed</span>' : '');
+    const caption = prefs.filter.length ? `<div class="r-cap">Court shows: ${esc(filterName(prefs.filter))}</div>` : '';
+    const view = esc(viewLabel());
+    const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    const li = arr => arr.map(x => `<li>${x}</li>`).join('');
+
+    reportEl.innerHTML =
+      // Page 1: overview, heat map analysis, how to defend
+      `<div class="r-head"><div><div class="r-title">${esc(state.team.trim() || 'Untitled team')}</div>` +
+        `<div class="r-sub">3-point scouting report · ${view}</div></div><div class="r-date">${date}</div></div>` +
+      `<div class="r-games">${nG === 1 ? 'Game' : `${nG} games`}: ${games.map(g => esc(g.label)).join(' · ')}</div>` +
+      `<div class="r-tiles">${tiles}</div>` +
+      `<div class="r-row"><div class="r-court"><svg viewBox="-14 -14 528 498" font-family="${REPORT_FONT}">${court}</svg>` +
+        `<div class="r-legend">${legend}</div>${caption}</div>` +
+        `<div class="r-notes"><h3>Heat map analysis</h3><ul>${li(heat.length ? heat : ['No threes logged in these games yet.'])}</ul></div></div>` +
+      `<div class="r-plan"><h3>How to defend their threes</h3>` +
+        (plan.keys.length ? `<ol>${li(plan.keys)}</ol>` : '<p class="muted">No clear keys yet. Log more shots with types and defense tagged.</p>') +
+        (plan.people.length ? `<ul class="r-people">${li(plan.people)}</ul>` : '') + '</div>' +
+      // Page 2: team tendencies + game by game
+      `<div class="r-page"><h2 class="r-sec">Team tendencies <span>${view}</span></h2>` +
+        `<div class="r-two"><div>${wayTable}</div><div><ul>${li(teamBullets(P, SD, min))}</ul></div></div>` +
+        `<h2 class="r-sec">Game by game</h2><ul>${li(gameBullets(games, pool))}</ul></div>` +
+      // Player pages
+      `<div class="r-page"><h2 class="r-sec">Player tendencies <span>${esc(rangeLabel())}</span></h2>` +
+        (players || '<p class="muted">Type a jersey # when you log shots to get player sections.</p>') +
+        (rest.length ? `<p class="r-rest"><b>Rest of the roster:</b> ${rest.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.</p>` : '') + '</div>' +
+      // Last page: the full tables
+      `<div class="r-page"><h2 class="r-sec">Full numbers</h2>` +
+      `<section><h3>Top 3PT shooters · ${esc(rangeLabel())}</h3><table><thead><tr><th class="tl">Player</th><th>3PM/3PA</th><th>3P%</th>` +
+        `<th>3PA/g</th><th class="tl">Most shots from</th><th class="tl">Best zone</th><th class="tl">Shot types · defense</th></tr></thead>` +
+        `<tbody>${shooterRows}</tbody></table></section>` +
+      `<section><h3>Shooting splits · ${view}</h3><table class="r-splits"><thead>${splitHead}</thead><tbody>${splitRows}</tbody></table></section>` +
+      `<div class="r-foot">College 3-point line. Zones are colored, and a best zone counted, once there are ${MIN_SHOTS}+ shots. ` +
+        `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. A % becomes a bullet or a key only with ${SCOUT.minTeam}+ team ` +
+        `or ${SCOUT.minPlayer}+ player threes of that kind. Pts/shot = 3 × 3P%.</div></div>`;
+    document.title = reportTitle();   // Chrome and Safari use this as the PDF's file name
+    // Running header on every page. (Having our own header and footer also stops Chrome printing the file's location.)
+    const cssText = s => '"' + s.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ') + '"';
+    reportPageCSS.textContent = `@media print { @page { @top-right { content: ${cssText(`${state.team.trim() || 'Team'} · 3PT scouting report · ${rangeLabel()}`)}; ` +
+      'font: 8pt sans-serif; color: #888888; } } }';
+  }
+  const reportPageCSS = document.head.appendChild(document.createElement('style'));
+  $('#pdf').addEventListener('click', () => { buildReport(); window.print(); });
+  window.addEventListener('beforeprint', buildReport);   // ⌘P prints the report too
+  window.addEventListener('afterprint', () => { document.title = pageTitle(); });
+
+  // ---------- What gets shared: just the Stats from games ----------
+  function snapshotData() {
+    const games = rangeGames(), ids = rangeIds();
+    const shots = state.shots.filter(s => ids.has(s.g));
+    const used = new Set(shots.map(s => s.jersey).filter(Boolean));
+    const roster = Object.fromEntries(Object.entries(state.roster).filter(([j]) => used.has(j)));
+    return { team: state.team.trim(), made: Date.now(), games, game: games[games.length - 1].id, roster, shots };
+  }
+  const hasShotsToShare = () => { const ids = rangeIds(); return state.shots.some(s => ids.has(s.g)); };
+
+  // ---------- Copy link: the games travel inside the link, after the "#" ----------
+  // Browsers never send the part after "#" to the website, so the data only exists in the link itself.
+  // Link format v1 (keep TYPES / DEFENSE / POSITIONS / ZONES in this order, or older links will read wrong):
+  //   { v: 1, team, made, games: [label, ...], roster: { jersey: [name, pos] },
+  //     shots: [[game#, jersey, zone#, made, typeBits, defense#, position#, x, y], ...] }
+  // (These are function declarations so the start-up code above can use them.)
+  async function squeeze(bytes, stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+  function toB64url(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromB64url(str) {
+    return Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  }
+  async function encodeLink(d) {
+    const gi = new Map(d.games.map((g, i) => [g.id, i]));
+    const packed = {
+      v: 1, team: d.team, made: d.made, games: d.games.map(g => g.label),
+      roster: Object.fromEntries(Object.entries(d.roster).map(([j, r]) => [j, [r.name, r.pos]])),
+      shots: d.shots.map(s => [gi.get(s.g), s.jersey, ZONES.findIndex(z => z.id === s.zone), s.made ? 1 : 0,
+        TYPE_IDS.reduce((bits, id, i) => bits | (s.types.includes(id) ? 1 << i : 0), 0),
+        DEFENSE.findIndex(x => x.id === s.def) + 1, POSITIONS.indexOf(s.pos) + 1, Math.round(s.x), Math.round(s.y)]),
+    };
+    return toB64url(await squeeze(new TextEncoder().encode(JSON.stringify(packed)), new CompressionStream('deflate-raw')));
+  }
+  async function decodeLink(code) {
+    const p = JSON.parse(new TextDecoder().decode(await squeeze(fromB64url(code), new DecompressionStream('deflate-raw'))));
+    if (!p || p.v !== 1 || !Array.isArray(p.games) || !Array.isArray(p.shots)) throw new Error('not a tracker link');
+    return {
+      team: String(p.team || ''), made: +p.made || 0,
+      games: p.games.map((label, i) => ({ id: i + 1, label: String(label), t: 0 })),
+      roster: Object.fromEntries(Object.entries(p.roster || {}).map(([j, r]) => [j, { name: (r && r[0]) || '', pos: (r && r[1]) || '' }])),
+      shots: p.shots.map(([g, jersey, z, made, bits, def, pos, x, y]) => ({
+        g: g + 1, jersey: String(jersey || ''), zone: ZONES[z] ? ZONES[z].id : '', made: !!made,
+        types: TYPE_IDS.filter((id, i) => bits & (1 << i)),
+        def: DEFENSE[def - 1] ? DEFENSE[def - 1].id : '', pos: POSITIONS[pos - 1] || '', x: +x, y: +y, t: 0,
+      })),
+    };
+  }
+  const linkOut = $('#link-out'), linkNote = $('#link-note');
+  linkOut.addEventListener('focus', () => linkOut.select());
+  $('#link').addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    if (!hasShotsToShare()) { alert(`No shots logged in the ${rangeLabel()} yet.`); return; }
+    if (!window.CompressionStream) { alert('This browser is too old to make links. Try Chrome, or use Share file.'); return; }
+    const urlP = encodeLink(snapshotData()).then(code => `${LINK_BASE}#d=${code}`);
+    let ok = false;
+    try {   // Safari only lets a page copy during the click itself, so it gets the link as a promise
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': urlP.then(u => new Blob([u], { type: 'text/plain' })) })]);
+      ok = true;
+    } catch {}
+    const url = await urlP;
+    if (!ok) { try { await navigator.clipboard.writeText(url); ok = true; } catch {} }
+    linkOut.value = url; linkOut.hidden = false;
+    if (!ok) linkOut.focus();
+    linkNote.hidden = false;
+    linkNote.innerHTML = (ok ? '<b>Link copied</b>, ready to paste into a text or email.' : 'Copy the link above.') +
+      ` It has the ${esc(rangeLabel())} and opens in any browser, phones included.` +
+      (url.length > 8000 ? ' <b>This link is very long</b>, so some apps may cut it off. Fewer games, or Share file, avoids that.' : '');
+    btn.textContent = ok ? 'Link copied!' : 'Copy it below';
+    setTimeout(() => { btn.textContent = 'Copy link'; }, 1800);
+  });
+
+  // ---------- Share file: a read-only copy of this page holding just the Stats from games ----------
+  function snapshotHTML() {
+    const json = JSON.stringify(snapshotData()).replace(/</g, '\\u003c');   // can't end the <script> tag early
+    const tag = /<script id="shared" type="application\/json">[\s\S]*?<\/script>/;
+    if (!tag.test(SOURCE)) return null;
+    return SOURCE.replace(tag, () => `<script id="shared" type="application/json">${json}<\/script>`);   // "<\/" keeps this page's own script open
+  }
+  $('#share').addEventListener('click', () => {
+    if (!hasShotsToShare()) { alert(`No shots logged in the ${rangeLabel()} yet.`); return; }
+    const html = snapshotHTML();
+    if (!html) { alert('Sorry, the share file could not be made in this browser.'); return; }
+    download(new Blob([html], { type: 'text/html;charset=utf-8' }), `${fileBase()} - 3PT scouting (${rangeLabel()}).html`);
+  });
+
+  if (SHARED) {
+    const when = SHARED.made ? new Date(SHARED.made).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const n = state.games.length;
+    $('#shared-banner').innerHTML = SHARED.broken
+      ? "<b>This link didn't open.</b> Part of it was probably cut off when it was sent. Ask for a new link."
+      : `<b>Read-only scouting copy</b> &middot; ${n} game${n === 1 ? '' : 's'}: ` +
+        state.games.map(g => esc(g.label)).join(', ') + (when ? ` &middot; made ${esc(when)}` : '') +
+        '. Hover over or tap a zone for its numbers. Click a player to see only their shots.';
+    $('#sub').textContent = 'College 3-point line';
+    $('#send-title').textContent = 'Save or print';
+  }
+  // Opening a different link in the same tab only changes the part after "#", so reload to show it.
+  addEventListener('hashchange', () => { if (IS_LINK || location.hash.startsWith('#d=')) location.reload(); });
+
+  darkMQ.addEventListener('change', render);
+  render();
+  refreshTeams();
+})();
+</script>
+</body>
+</html>
