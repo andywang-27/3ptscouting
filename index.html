@@ -253,7 +253,7 @@
   @media print {
     @page {
       size: letter; margin: 0.45in;
-      @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt sans-serif; color: #888888; }
+      @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8.5pt sans-serif; color: #666666; }
     }
     html, body { background: #ffffff !important; }
     body > :not(#report) { display: none !important; }
@@ -268,40 +268,40 @@
   #report .r-title { font-size: 20pt; font-weight: 700; line-height: 1.1; }
   #report .r-sub { color: #666666; font-size: 10pt; margin-top: 3px; }
   #report .r-date { color: #666666; font-size: 9pt; white-space: nowrap; }
-  #report .r-games { color: #666666; font-size: 8.5pt; margin: 6px 0 10px; }
+  #report .r-games { color: #666666; font-size: 9pt; margin: 6px 0 10px; }
   #report .r-tiles { display: flex; gap: 8px; margin-bottom: 12px; }
   #report .r-tile { flex: 1 1 0; border: 1px solid #e0e0e0; border-radius: 8px; padding: 6px 10px; }
-  #report .r-tile .l { font-size: 8pt; color: #666666; }
+  #report .r-tile .l { font-size: 9pt; color: #666666; }
   #report .r-tile .v { font-size: 16pt; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
-  #report .r-tile .s { font-size: 7.5pt; color: #666666; }
+  #report .r-tile .s { font-size: 8.5pt; color: #666666; }
   #report .r-row { display: flex; gap: 18px; align-items: flex-start; break-inside: avoid; }
   #report .r-court { flex: 0 0 47%; }
   #report .r-court svg { display: block; width: 100%; height: auto; }
-  #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 8.5pt; color: #666666; margin-top: 6px; }
-  #report .r-cap { font-size: 7.5pt; color: #666666; margin-top: 3px; }
+  #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 9pt; color: #666666; margin-top: 6px; }
+  #report .r-cap { font-size: 8.5pt; color: #666666; margin-top: 3px; }
   #report .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(11,11,11,.15); }
   #report .sw.low { background: #ffffff; box-shadow: inset 0 0 0 1.2px #999999; }
   #report .r-notes { flex: 1; min-width: 0; }
-  #report h3 { font-size: 8pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 14px 0 5px; }
+  #report h3 { font-size: 9pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 14px 0 5px; }
   #report .r-notes h3:first-child { margin-top: 0; }
   #report ul { margin: 0; padding-left: 14px; }
   #report li { margin-bottom: 4px; }
   #report section { break-inside: avoid; }
   #report table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  #report th { font-size: 7.5pt; font-weight: 600; color: #666666; text-align: right; padding: 3px 5px; border-bottom: 1px solid #191919; vertical-align: bottom; }
+  #report th { font-size: 8.5pt; font-weight: 600; color: #666666; text-align: right; padding: 3px 5px; border-bottom: 1px solid #191919; vertical-align: bottom; }
   #report td { text-align: right; padding: 3px 5px; border-top: 1px solid #e7e7e7; vertical-align: top; }
   #report .tl { text-align: left; }
   #report td.tl:first-child { white-space: nowrap; }
   #report table.r-splits { font-size: 9pt; }
   #report table.r-splits td { white-space: nowrap; padding-left: 3px; padding-right: 3px; }
-  #report td .m { display: block; font-size: 7.5pt; color: #666666; }
-  #report td .n { font-size: 7.5pt; color: #666666; }
+  #report td .m { display: block; font-size: 8.5pt; color: #666666; }
+  #report td .n { font-size: 8.5pt; color: #666666; }
   #report td b { font-weight: 650; }
   #report tr.grp td { border-top: 1.5px solid #cccccc; }
   #report tr.tot td { border-top: 1.5px solid #191919; font-weight: 650; }
   #report tr.nj td { color: #666666; }
   #report .on { background: #f2f2f2; }
-  #report .r-foot { margin-top: 10px; font-size: 7.5pt; color: #666666; }
+  #report .r-foot { margin-top: 10px; font-size: 8.5pt; color: #666666; }
   #report .r-page { break-before: page; }
   #report h2.r-sec {
     font-size: 13pt; font-weight: 700; color: #191919; text-transform: none; letter-spacing: 0; white-space: normal;
@@ -321,10 +321,10 @@
   #report .r-player .pn { font-size: 11.5pt; font-weight: 700; }
   #report .r-player .pp { font-size: 9pt; color: #666666; margin-left: 4px; }
   #report .r-player .ps { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  #report .r-player .pr { font-size: 8.5pt; color: #666666; margin-top: 1px; }
-  #report .r-player h4 { font-size: 7.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 6px 0 2px; }
+  #report .r-player .pr { font-size: 9pt; color: #666666; margin-top: 1px; }
+  #report .r-player h4 { font-size: 8.5pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #666666; margin: 6px 0 2px; }
   #report .r-player li { margin-bottom: 1px; }
-  #report .r-rest { margin-top: 8px; font-size: 8.5pt; }
+  #report .r-rest { margin-top: 8px; font-size: 9pt; }
   #report .r-ways td:first-child { white-space: nowrap; }
   #report .r-ways td, #report .r-ways th { padding-top: 4px; padding-bottom: 4px; }
   #report .r-barcell { white-space: nowrap; }
@@ -332,7 +332,7 @@
   #report .r-bar i { display: block; height: 100%; background: #7a7a7a; border-radius: 3.5px; }
   #report .r-top { margin-top: 14px; }
   #report table.r-shooters td:first-child { white-space: nowrap; }
-  #report table.r-shooters td.r-types { font-size: 8.5pt; }
+  #report table.r-shooters td.r-types { font-size: 9pt; }
   #report .r-defsec { margin-top: 26px; }
   #report table.r-def th { width: 1.75in; text-align: left; font-size: 10pt; font-weight: 650; color: #191919; padding: 12px 14px 12px 0;
     border-bottom: 0; border-top: 1px solid #e3e3e3; vertical-align: top; }
@@ -346,11 +346,11 @@
   #report .r-grow .gl { flex: 0 0 1.4in; }
   #report .r-grow .gn { font-size: 10.5pt; font-weight: 700; line-height: 1.25; }
   #report .r-grow .gv { font-size: 19pt; font-weight: 700; line-height: 1.15; margin: 2px 0 1px; font-variant-numeric: tabular-nums; }
-  #report .r-grow .gs { font-size: 8.5pt; color: #666666; font-variant-numeric: tabular-nums; }
+  #report .r-grow .gs { font-size: 9pt; color: #666666; font-variant-numeric: tabular-nums; }
   #report .r-grow .gr { flex: 1; min-width: 0; }
   #report .r-grow .gr.muted { padding-top: 2px; }
   #report .r-grow .gt { font-size: 9.5pt; font-weight: 600; margin-bottom: 2px; }
-  #report table.r-gdef th { width: 0.85in; text-align: left; font-size: 8pt; font-weight: 600; color: #666666; padding: 2px 10px 2px 0;
+  #report table.r-gdef th { width: 0.85in; text-align: left; font-size: 8.5pt; font-weight: 600; color: #666666; padding: 2px 10px 2px 0;
     border-bottom: 0; border-top: 1px solid #eeeeee; vertical-align: top; }
   #report table.r-gdef td { text-align: left; font-size: 9pt; line-height: 1.3; padding: 2px 0; border-top: 1px solid #eeeeee; }
   #report table.r-gdef tr:first-child th, #report table.r-gdef tr:first-child td { border-top: 0; }
@@ -365,7 +365,7 @@
   #report table.r-shooters td:nth-child(5), #report table.r-shooters td:nth-child(6) { white-space: nowrap; }
   #report table.r-pt { width: auto; margin-top: 3px; font-size: 8.5pt; line-height: 1.22; }
   #report table.r-pt th, #report table.r-pt td { padding: 1px 7px; }
-  #report table.r-pt td.tl { color: #666666; font-size: 7.5pt; padding-left: 0; white-space: nowrap; }
+  #report table.r-pt td.tl { color: #666666; font-size: 8.5pt; padding-left: 0; white-space: nowrap; }
   #report table.r-pt .all { background: #f2f2f2; }
   #report ul.r-ptend { margin-top: 3px; font-size: 9pt; line-height: 1.3; }
   #report tr { break-inside: avoid; }
@@ -2040,7 +2040,7 @@
   function playerCourt(j, i, widthIn) {
     const saved = { fJersey: prefs.fJersey, fPos: prefs.fPos, fDef: prefs.fDef, filter: prefs.filter };
     Object.assign(prefs, { fJersey: j, fPos: '', fDef: '', filter: [] });
-    const inner = courtSVG({ widthIn, big: 9, small: 7 });
+    const inner = courtSVG({ widthIn, big: 9, small: 7.5 });
     Object.assign(prefs, saved);
     return `<svg viewBox="${printViewBox(widthIn, 9)}" font-family="${REPORT_FONT}">` +
       inner.replace(/\sid="([^"]+)"/g, ` id="rp${i}-$1"`).replace(/url\(#/g, `url(#rp${i}-`) + '</svg>';
@@ -2188,7 +2188,7 @@
     // Running header on every page. (Having our own header and footer also stops Chrome printing the file's location.)
     const cssText = s => '"' + s.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ') + '"';
     reportPageCSS.textContent = `@media print { @page { @top-right { content: ${cssText(`${state.team.trim() || 'Team'} · 3PT scouting report · ${rangeLabel()}`)}; ` +
-      'font: 8pt sans-serif; color: #888888; } } }';
+      'font: 8.5pt sans-serif; color: #666666; } } }';
   }
   const reportPageCSS = document.head.appendChild(document.createElement('style'));
   $('#pdf').addEventListener('click', () => { buildReport(); window.print(); });
