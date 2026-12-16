@@ -373,7 +373,7 @@
   #report .r-full td { padding-top: 6px; padding-bottom: 6px; }
   #report table.r-shooters td.r-zones { white-space: nowrap; font-size: 9pt; }
   #report table.r-pt { width: auto; margin-top: 3px; font-size: 8.5pt; line-height: 1.22; }
-  #report table.r-pt th, #report table.r-pt td { padding: 1px 7px; }
+  #report table.r-pt th, #report table.r-pt td { padding: 1px 4px; }
   #report table.r-pt td.tl { color: #666666; font-size: 8.5pt; padding-left: 0; white-space: nowrap; }
   #report table.r-pt .all { background: #f2f2f2; }
   #report ul.r-ptend { margin-top: 3px; font-size: 9pt; line-height: 1.3; }
@@ -1998,7 +1998,9 @@
       x.shots.forEach(s => { if (!s.jersey) return; const t = byJ.get(s.jersey) || { j: s.jersey, m: 0, a: 0 }; t.a++; if (s.made) t.m++; byJ.set(s.jersey, t); });
       const leaders = [...byJ.values()].filter(t => t.m).sort((p, q) => q.m - p.m || p.a - q.a).slice(0, 2).map(t => `${esc(playerLabel(t.j))} ${t.m}/${t.a}`);
       const f = t => `${t.m}/${t.a}${t.a >= MIN_SHOTS ? ` (${pct(t)})` : ''}`;
-      const kinds = list => list.map(k => ({ k, ...tally(x.shots.filter(k.test)) })).filter(t => t.a).map(t => `<span class="nw">${esc(t.k.name)} ${f(t)}</span>`);
+      // (a screen version is listed whenever its shot type is, even at 0/0)
+      const kinds = list => list.map(k => ({ k, ...tally(x.shots.filter(k.test)) }))
+        .filter((t, i, all) => t.a || (t.k.sub && all[i - 1].a)).map(t => `<span class="nw">${esc(t.k.name)} ${f(t)}</span>`);
       const shotT = kinds(SHOT_KINDS), plays = kinds(PLAY_KINDS);
       const bz = bestZone(G), fz = favZone(x.shots);
       const lines = [['Leaders', leaders.length ? leaders.join(' · ') : '<span class="muted">—</span>']];
@@ -2056,9 +2058,15 @@
   }
   // A player's numbers by shot type, then play type (only the ones they used): 3P%, makes, and share of their threes.
   function playerTable(P) {
-    const kind = (list, cls) => list.map(k => ({ name: k.name, t: tally(P.shots.filter(k.test)) })).filter(c => c.t.a).map((c, i) => ({ ...c, cls: i ? '' : cls }));
-    const cols = [{ name: 'All threes', t: P, cls: 'all' }, ...kind(SHOT_KINDS, ''), ...kind(PLAY_KINDS, 'gap')];
-    const row = (label, f) => `<tr><td class="tl">${label}</td>${cols.map(c => `<td class="${c.cls}">${f(c)}</td>`).join('')}</tr>`;
+    // A screen column (off-ball / on-ball) always sits next to its shot type, even at zero, so both pairs are always there
+    const kind = (list, cls) => {
+      const all = list.map(k => ({ k, name: k.name, t: tally(P.shots.filter(k.test)) }));
+      return all.filter((c, i) => c.t.a || (c.k.sub && all[i - 1].t.a)).map((c, i) => ({ ...c, cls: i ? '' : cls }));
+    };
+    // (no All column: the player's overall numbers are on the line above the table)
+    const cols = [...kind(SHOT_KINDS, ''), ...kind(PLAY_KINDS, 'gap')];
+    if (!cols.length) return '';
+    const row = (label, f) => `<tr><td class="tl">${label}</td>${cols.map(c => `<td class="${c.cls}">${c.t.a ? f(c) : '<span class="muted">—</span>'}</td>`).join('')}</tr>`;
     return `<table class="r-pt"><thead><tr><th class="tl"></th>${cols.map(c => `<th class="${c.cls}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>` +
       row('3P%', c => pctCell(c.t)) +
       row('Made', c => `${c.t.m}/${c.t.a}`) +
@@ -2140,8 +2148,8 @@
       const a = SHOT_KINDS.map((k, i) => {
         const n = shots.filter(k.test).length, sc = SHOT_KINDS[i + 1];
         if (k.sub || !n) return '';
-        const m = sc && sc.sub ? shots.filter(sc.test).length : 0;
-        return `<span class="nw">${esc(k.name)} ${share(n, shots.length)}</span>${m ? ` <span class="nw">(${esc(lower(sc.name))} ${share(m, shots.length)})</span>` : ''}`;
+        const m = sc && sc.sub ? shots.filter(sc.test).length : -1;   // shown even at 0%
+        return `<span class="nw">${esc(k.name)} ${share(n, shots.length)}</span>${m >= 0 ? ` <span class="nw">(${esc(lower(sc.name))} ${share(m, shots.length)})</span>` : ''}`;
       }).filter(Boolean).join(' · ');
       const b = line(PLAY_KINDS, true);
       return a || b ? `${a ? `<div>${a}</div>` : ''}${b ? `<div>${b}</div>` : ''}` : '—';
