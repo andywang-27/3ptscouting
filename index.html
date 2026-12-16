@@ -275,7 +275,7 @@
   #report .r-tile .v { font-size: 16pt; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
   #report .r-tile .s { font-size: 8.5pt; color: #666666; }
   #report .r-row { display: flex; gap: 18px; align-items: flex-start; break-inside: avoid; }
-  #report .r-court { flex: 0 0 47%; }
+  #report .r-court { flex: 0 0 44%; }
   #report .r-court svg { display: block; width: 100%; height: auto; }
   #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 9pt; color: #666666; margin-top: 6px; }
   #report .r-cap { font-size: 8.5pt; color: #666666; margin-top: 3px; }
@@ -321,9 +321,9 @@
   #report .r-two { display: flex; gap: 18px; align-items: flex-start; }
   #report .r-two > div:first-child { flex: 0 0 46%; }
   #report .r-two > div:last-child { flex: 1; min-width: 0; }
-  #report .r-player { display: flex; gap: 14px; padding: 6px 0; border-top: 1px solid #d6d6d6; break-inside: avoid; }
+  #report .r-player { display: flex; gap: 14px; padding: 5px 0; border-top: 1px solid #d6d6d6; break-inside: avoid; }
   #report .r-player:first-child { border-top: 0; padding-top: 2px; }
-  #report .r-player .mini { flex: 0 0 1.7in; }
+  #report .r-player .mini { flex: 0 0 1.6in; }
   #report .r-player .mini svg { display: block; width: 100%; height: auto; }
   #report .r-player .info { flex: 1; min-width: 0; }
   #report .r-player .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -335,7 +335,7 @@
   #report .r-player li { margin-bottom: 1px; }
   #report .r-rest { margin-top: 8px; font-size: 9pt; }
   #report .r-ways td:first-child { white-space: nowrap; }
-  #report .r-ways td, #report .r-ways th { padding-top: 4px; padding-bottom: 4px; }
+  #report .r-ways td, #report .r-ways th { padding-top: 3px; padding-bottom: 3px; }
   #report .r-barcell { white-space: nowrap; }
   #report .r-bar { display: inline-block; width: 40px; height: 7px; margin-right: 6px; border-radius: 3.5px; background: #ececec; vertical-align: 0; overflow: hidden; }
   #report .r-bar i { display: block; height: 100%; background: #7a7a7a; border-radius: 3.5px; }
@@ -386,10 +386,10 @@
   #report .r-row.r-rowfill { flex: 1 1 auto; align-items: stretch; }
   #report .r-row.r-rowfill .r-notes { display: flex; flex-direction: column; }
   #report .r-row.r-rowfill .r-notes > table { flex: 1 1 auto; }
-  #report table.r-every td { padding-top: 3px; padding-bottom: 3px; white-space: nowrap; }
+  #report table.r-every td { padding-top: 2px; padding-bottom: 2px; white-space: nowrap; }
   #report h3 .h3n { font-weight: 400; letter-spacing: 0; text-transform: none; }
-  #report .r-full section { margin-bottom: 14px; }
-  #report .r-full td { padding-top: 3px; padding-bottom: 3px; }
+  #report .r-full section { margin-bottom: 10px; }
+  #report .r-full td { padding-top: 2px; padding-bottom: 2px; }
   #report table.r-shooters td.r-zones { white-space: nowrap; font-size: 9pt; }
   #report table.r-pt { width: auto; margin-top: 3px; font-size: 8.5pt; line-height: 1.22; }
   #report table.r-pt th, #report table.r-pt td { padding: 1px 4px; }
@@ -461,6 +461,7 @@
       Screen threes sort themselves: <b>Pull-up</b> + <b>Off screen</b> = <b>On-ball screen</b>, <b>Catch &amp; shoot</b> + <b>Off screen</b> = <b>Off-ball screen</b>.
       For a dribble handoff, check <b>Handoff</b> plus <b>Catch &amp; shoot</b> or <b>Pull-up</b>.
       When the screener pops out for the three, check <b>Pick &amp; pop</b> (not Off screen).
+      When a teammate drives and kicks it out to the shooter, check <b>Drive &amp; kick</b>.
       Click a player in <b>Top 3PT shooters</b> to see just their chart.
     </div>
     <div class="hint edit-only" id="key-hint"></div>
@@ -599,6 +600,7 @@
     { id: 'trans',  name: 'Transition',    short: 'Trans',   key: 't' },
     { id: 'dho',    name: 'Handoff',       short: 'DHO',     key: 'd' },   // dribble handoff; check C&S or Pull-up too
     { id: 'pop',    name: 'Pick & pop',    short: 'Pop',     key: 'k' },   // the screener pops out after a ball screen
+    { id: 'kick',   name: 'Drive & kick',  short: 'Kick',    key: 'r' },   // a teammate drives and kicks it out to the shooter
   ];
 
   // Screen threes are sorted automatically from the boxes checked above (no extra clicks):
@@ -612,8 +614,9 @@
   ];
   // Boxes that can't be checked together: checking one unchecks the others in its group.
   const EXCLUSIVE = [['cs', 'drib'], ['screen', 'pop']];
-  // Checking the first box also checks the second, unless C&S or Pull-up is already checked (pops are almost always C&S).
-  const ALSO_CHECK = { pop: 'cs' };
+  // Checking the first box also checks the second, unless C&S or Pull-up is already checked
+  // (pops and kick-outs are almost always catch & shoot).
+  const ALSO_CHECK = { pop: 'cs', kick: 'cs' };
 
   // Where "Copy link" links open. The tracker has to be uploaded there first (see the Send to a coach card).
   const LINK_BASE = 'https://andywang-27.github.io/3ptscouting/';
@@ -1209,11 +1212,13 @@
 
   // ---------- Splits table ----------
   // Columns: All, one per shot type, on-ball / off-ball screen, plus a combo column for any other 2+ types picked in "Show".
+  // No plain "Off screen" column (it is just on-ball + off-ball added up) unless it's what "Show" is set to.
   // `head` is the on-screen heading (short, so every column fits), `lines` the heading in the PNG.
   function columns() {
     const cols = [
       { f: [], label: 'All', lines: ['All'] },
-      ...TYPES.map(t => ({ f: [t.id], label: t.name, head: t.short, lines: [t.short] })),
+      ...TYPES.filter(t => t.id !== 'screen' || sameFilter(['screen'], prefs.filter))
+        .map(t => ({ f: [t.id], label: t.name, head: t.short, lines: [t.short] })),
       ...SCREEN_SPLITS.map(c => ({ f: ordered(c.needs), label: c.name, lines: c.name.split(' ') })),
     ];
     if (prefs.filter.length > 1 && !splitFor(prefs.filter))
@@ -1550,7 +1555,7 @@
   }
 
   // CSV column for each shot type (a new type with no entry here uses its id as the column name).
-  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition', dho: 'handoff', pop: 'pick_and_pop' };
+  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition', dho: 'handoff', pop: 'pick_and_pop', kick: 'drive_and_kick' };
   const TYPE_COL_OLD = { drib: ['off_dribble'] };   // older files used these names
   const typeCol = id => TYPE_COL[id] || id;
   // on_ball_screen / off_ball_screen are worked out from the type boxes, so Open file doesn't need them.
@@ -1949,6 +1954,11 @@
       const who = topTakers(P.shots.filter(s => s.types.includes('pop')));
       out.push(`<b>Pick & pop:</b> ${share(pop.a, P.a)} of threes, ${fmt(pop)}${who ? `. Who pops: ${who}` : ''}.`);
     }
+    const kick = way(P, 'kick');
+    if (kick.a) {
+      const who = topTakers(P.shots.filter(s => s.types.includes('kick')));
+      out.push(`<b>Drive & kick:</b> ${share(kick.a, P.a)} of threes, ${fmt(kick)}${who ? `. Who gets the kick-outs: ${who}` : ''}.`);
+    }
     const best = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a >= min).sort((p, q) => p100(q) - p100(p))[0];
     if (best) out.push(`<b>Most dangerous look:</b> ${lower(best.w.name)} threes, ${pps(best)} points per shot (${fmt(best)}).`);
     const vol = SD.rows.slice().sort((p, q) => q.a - p.a).slice(0, 2);
@@ -2042,7 +2052,7 @@
   // One player's section: role labels, a small numbers table, then where / side / game by game.
   function playerSection(r, court, games, compact) {
     const nG = games.length, P = profileOf(r.shots, nG), min = SCOUT.minPlayer;
-    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop');
+    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop'), kick = way(P, 'kick');
     const habit = t => t.a >= 3 && t.a / P.a * 100 >= SCOUT.habit;
     const roles = [];
     if (cs.a + dr.a >= min && cs.a / (cs.a + dr.a) >= 0.7) roles.push('Spot-up shooter');
@@ -2051,6 +2061,7 @@
     if (habit(on)) roles.push('Pick-and-roll shooter');
     if (habit(ho)) roles.push('Handoff shooter');
     if (habit(pop)) roles.push('Pick-and-pop shooter');
+    if (habit(kick)) roles.push('Kick-out shooter');
     if (habit(tr)) roles.push('Transition shooter');
     if (P.corner.a >= 3 && P.corner.a / P.a >= 0.5) roles.push('Corner specialist');
     roles.push(P.perGame >= 5 ? 'High volume' : P.perGame >= 2.5 ? 'Regular volume' : 'Low volume');
@@ -2058,13 +2069,15 @@
     const T = [];
     const bz = bestZone(P);
     const lean = sideLean(P, min);
+    // Play types as a line under the table (it wraps, so any number of them fits)
+    const plays = kindText(r.shots, PLAY_KINDS);
+    if (plays) T.push(`<b>Play type:</b> ${plays}.`);
     T.push('<b>Where:</b> ' + zoneList(P).filter(x => x.a).sort((p, q) => q.a - p.a).map(x => `${lower(x.z.name)} ${share(x.a, P.a)}`).join(' · ') +
       `.${bz ? ` Best: ${lower(bz.z.name)} ${fmt(bz)}.` : ''}${lean ? ` Leans ${lean.side} (${lean.pct}% of wing/corner threes).` : ''}`);
     if (nG >= 2) T.push('<b>Game by game:</b> ' + games.map(g => { const t = tally(r.shots.filter(s => s.g === g.id)); return t.a ? `${t.m}/${t.a}` : '–'; }).join(' · ') + '.');
 
     const pos = playerPos(r.j, r.shots), name = playerName(r.j);
     // Small card (two to a row, for extra players): shot types as lines instead of the table, and just the best zone
-    const plays = kindText(r.shots, PLAY_KINDS);
     const body = compact
       ? `<ul class="r-ptend"><li><b>Shot type:</b> ${kindText(r.shots, SHOT_KINDS) || '—'}</li>${plays ? `<li><b>Play type:</b> ${plays}</li>` : ''}` +
         `<li><b>Best zone:</b> ${bz ? `${lower(bz.z.name)} ${fmt(bz)}` : '<span class="muted">—</span>'}</li></ul>`
@@ -2078,7 +2091,7 @@
   const kindText = (shots, list) => list.map(k => ({ k, ...tally(shots.filter(k.test)) }))
     .filter((t, i, all) => t.a || (t.k.sub && all[i - 1].a))
     .map(t => `<span class="nw">${esc(t.k.name)} ${t.m}/${t.a}${t.a >= MIN_SHOTS ? ` (${pct(t)})` : ''}</span>`).join(' · ');
-  // A player's numbers by shot type, then play type (only the ones they used): 3P%, makes, and share of their threes.
+  // A player's numbers by shot type (catch & shoot, off-ball screen, pull-up, on-ball screen): 3P% with makes, and share of their threes.
   function playerTable(P) {
     // A screen column (off-ball / on-ball) always sits next to its shot type, even at zero, so both pairs are always there
     const kind = (list, cls) => {
@@ -2086,12 +2099,11 @@
       return all.filter((c, i) => c.t.a || (c.k.sub && all[i - 1].t.a)).map((c, i) => ({ ...c, cls: i ? '' : cls }));
     };
     // (no All column: the player's overall numbers are on the line above the table)
-    const cols = [...kind(SHOT_KINDS, ''), ...kind(PLAY_KINDS, 'gap')];
+    const cols = kind(SHOT_KINDS, '');
     if (!cols.length) return '';
     const row = (label, f) => `<tr><td class="tl">${label}</td>${cols.map(c => `<td class="${c.cls}">${c.t.a ? f(c) : '<span class="muted">—</span>'}</td>`).join('')}</tr>`;
     return `<table class="r-pt"><thead><tr><th class="tl"></th>${cols.map(c => `<th class="${c.cls}">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>` +
-      row('3P%', c => pctCell(c.t)) +
-      row('Made', c => `${c.t.m}/${c.t.a}`) +
+      row('3P%', c => `${pctCell(c.t)} (${c.t.m}/${c.t.a})`) +
       row('% of threes', c => share(c.t.a, P.a)) +
       '</tbody></table>';
   }
@@ -2110,7 +2122,7 @@
 
   function buildReport() {
     // The court copy gets its own ids so its hatch pattern doesn't point at the hidden on-screen court.
-    const COURT_IN = 7.6 * 0.47;   // page 1 court width: 47% of the 7.6in Letter text width
+    const COURT_IN = 7.6 * 0.44;   // page 1 court width: 44% of the 7.6in Letter text width
     const court = courtSVG({ widthIn: COURT_IN, big: 12, small: 9 }).replace(/\sid="([^"]+)"/g, ' id="rp-$1"').replace(/url\(#/g, 'url(#rp-');
     const games = rangeGames(), nG = games.length;
     const pool = visibleShots(), all = tally(pool);
@@ -2157,7 +2169,7 @@
     const fewOnes = others.filter(r => !cards.includes(r));
     let ci = 0;   // each court gets its own ids
     const playerGroup = (grp, compact) => {
-      const roomy = !compact && grp.length <= 3, w = compact ? 1.45 : !roomy ? 1.7 : grp.length === 3 ? 2.4 : 3.0;
+      const roomy = !compact && grp.length <= 3, w = compact ? 1.45 : !roomy ? 1.6 : grp.length === 3 ? 2.4 : 3.0;
       return `<div class="r-pgroup r-fill${roomy ? ' roomy' : ''}${compact ? ' grid' : ''}">` +
         grp.map(r => playerSection(r, playerCourt(r.j, ci++, w), games, compact)).join('') + '</div>';
     };
@@ -2283,8 +2295,8 @@
       `<div class="r-page r-full r-sheet"><h2 class="r-sec">Full numbers</h2>` +
       `<section class="r-fill" style="flex-grow:${SD.rows.length + 2}"><h3>Every shooter · ${esc(rangeLabel())} <span class="h3n">· makes/attempts by shot type and play type</span></h3><table class="r-every">${fullHead}<tbody>${allRows}</tbody></table></section>` +
       `<section class="r-fill" style="flex-grow:${data.length}"><h3>Shooting splits · ${view}</h3><table class="r-splits"><thead>${splitHead}</thead><tbody>${splitRows}</tbody></table></section>` +
-      `<div class="r-foot">College 3-point line. Zones are colored, and a best zone counted, once there are ${MIN_SHOTS}+ shots. ` +
-        `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. A % becomes a bullet only with ${SCOUT.minTeam}+ team ` +
+      `<div class="r-foot">College 3-point line. Zones get a color (and can be the best zone) at ${MIN_SHOTS}+ shots. ` +
+        `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. Bullets need ${SCOUT.minTeam}+ team ` +
         `or ${SCOUT.minPlayer}+ player threes of that kind. ${BOLD_NOTE} Pts/shot = 3 × 3P%.</div></div>`;
     document.title = reportTitle();   // Chrome and Safari use this as the PDF's file name
     // Running header on every page. (Having our own header and footer also stops Chrome printing the file's location.)
@@ -2310,7 +2322,7 @@
   // ---------- Copy link: the games travel inside the link, after the "#" ----------
   // Browsers never send the part after "#" to the website, so the data only exists in the link itself.
   // Link format v1 (keep TYPES / DEFENSE / POSITIONS / ZONES in this order, or older links will read wrong;
-  // new types are appended, e.g. Handoff is bit 16 and Pick & pop bit 32, so links made before them still read the same):
+  // new types are appended, e.g. Handoff is bit 16, Pick & pop bit 32 and Drive & kick bit 64, so links made before them still read the same):
   //   { v: 1, team, made, games: [label, ...], roster: { jersey: [name, pos] },
   //     shots: [[game#, jersey, zone#, made, typeBits, defense#, position#, x, y], ...] }
   // (These are function declarations so the start-up code above can use them.)
