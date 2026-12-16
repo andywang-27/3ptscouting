@@ -322,7 +322,7 @@
   #report .r-two > div:first-child { flex: 0 0 46%; }
   #report .r-two > div:last-child { flex: 1; min-width: 0; }
   #report .r-player { display: flex; gap: 14px; padding: 6px 0; border-top: 1px solid #d6d6d6; break-inside: avoid; }
-  #report .r-player:first-of-type { border-top: 0; padding-top: 2px; }
+  #report .r-player:first-child { border-top: 0; padding-top: 2px; }
   #report .r-player .mini { flex: 0 0 1.7in; }
   #report .r-player .mini svg { display: block; width: 100%; height: auto; }
   #report .r-player .info { flex: 1; min-width: 0; }
@@ -337,15 +337,15 @@
   #report .r-ways td:first-child { white-space: nowrap; }
   #report .r-ways td, #report .r-ways th { padding-top: 4px; padding-bottom: 4px; }
   #report .r-barcell { white-space: nowrap; }
-  #report .r-bar { display: inline-block; width: 52px; height: 7px; margin-right: 6px; border-radius: 3.5px; background: #ececec; vertical-align: 0; overflow: hidden; }
+  #report .r-bar { display: inline-block; width: 40px; height: 7px; margin-right: 6px; border-radius: 3.5px; background: #ececec; vertical-align: 0; overflow: hidden; }
   #report .r-bar i { display: block; height: 100%; background: #7a7a7a; border-radius: 3.5px; }
   #report .r-top { margin-top: 14px; }
   #report table.r-shooters td:first-child { white-space: nowrap; }
   #report table.r-shooters td.r-types { font-size: 9pt; }
-  #report .r-defsec { margin-top: 26px; }
-  #report table.r-def th { width: 1.75in; text-align: left; font-size: 10pt; font-weight: 650; color: #191919; padding: 12px 14px 12px 0;
+  #report .r-defsec { margin-top: 18px; }
+  #report table.r-def th { width: 1.75in; text-align: left; font-size: 10pt; font-weight: 650; color: #191919; padding: 8px 14px 8px 0;
     border-bottom: 0; border-top: 1px solid #e3e3e3; vertical-align: top; }
-  #report table.r-def td { text-align: left; padding: 12px 0; border-top: 1px solid #e3e3e3; font-size: 10pt; line-height: 1.4; }
+  #report table.r-def td { text-align: left; padding: 8px 0; border-top: 1px solid #e3e3e3; font-size: 10pt; line-height: 1.4; }
   #report table.r-def tr:first-child th, #report table.r-def tr:first-child td { border-top: 1.5px solid #191919; }
   #report .r-chart { margin-bottom: 4px; }
   #report .r-chart svg { display: block; width: 100%; height: auto; }
@@ -364,13 +364,32 @@
   #report table.r-gdef td { text-align: left; font-size: 9pt; line-height: 1.3; padding: 2px 0; border-top: 1px solid #eeeeee; }
   #report table.r-gdef tr:first-child th, #report table.r-gdef tr:first-child td { border-top: 0; }
   #report .r-pbreak { break-before: page; }
+  /* Every page fills its sheet: a page is a column at least one page tall, and its main block (.r-fill) takes the
+     spare room, stretching its table rows, game rows or players so there's no empty bottom. Too much content still
+     flows on to the next page as usual. (Letter minus the 0.45in margins = 10.1in; 9.9in leaves room for rounding.) */
+  #report .r-sheet { min-height: 9.9in; display: flex; flex-direction: column; }
+  #report .r-fill { flex: 1 1 auto; display: flex; flex-direction: column; }
+  #report .r-fill > table { flex: 1 1 auto; }
+  #report .r-glist.r-fill > .r-grow, #report .r-pgroup.r-fill > .r-player { flex: 1 1 auto; }
+  /* More than 5 extra players (Show all): two columns of smaller cards, the spare room spread between the rows */
+  #report .r-pgroup.r-fill.grid { display: grid; grid-template-columns: 1fr 1fr; align-content: space-between; column-gap: 22px; }
+  #report .r-pgroup.grid .r-player { border-top: 1px solid #d6d6d6; padding: 8px 0; }
+  #report .r-pgroup.grid .r-player:nth-child(-n+2) { border-top: 0; padding-top: 2px; }
+  #report .r-pgroup.grid .r-player .mini { flex-basis: 1.45in; }
+  #report .r-pgroup.grid .r-player .ph { display: block; }
   #report .r-pgroup.roomy .r-player { padding: 16px 0; }
-  #report .r-pgroup.roomy .r-player:first-of-type { padding-top: 4px; }
-  #report .r-pgroup.roomy .r-player .mini { flex-basis: 2.1in; }
-  #report table.r-every td { padding-top: 5px; padding-bottom: 5px; white-space: nowrap; }
+  #report .r-pgroup.roomy .r-player:first-child { padding-top: 4px; }
+  #report .r-pgroup.roomy .r-player .mini { flex-basis: 2.4in; }
+  #report .r-pgroup.roomy .r-player:first-child:nth-last-child(-n+2) .mini,
+  #report .r-pgroup.roomy .r-player:first-child:nth-last-child(-n+2) ~ .r-player .mini { flex-basis: 3in; }
+  /* No jersey numbers = no shooters table on page 1: the shot type table stretches to fill the page instead */
+  #report .r-row.r-rowfill { flex: 1 1 auto; align-items: stretch; }
+  #report .r-row.r-rowfill .r-notes { display: flex; flex-direction: column; }
+  #report .r-row.r-rowfill .r-notes > table { flex: 1 1 auto; }
+  #report table.r-every td { padding-top: 3px; padding-bottom: 3px; white-space: nowrap; }
   #report h3 .h3n { font-weight: 400; letter-spacing: 0; text-transform: none; }
-  #report .r-full section { margin-bottom: 24px; }
-  #report .r-full td { padding-top: 6px; padding-bottom: 6px; }
+  #report .r-full section { margin-bottom: 14px; }
+  #report .r-full td { padding-top: 3px; padding-bottom: 3px; }
   #report table.r-shooters td.r-zones { white-space: nowrap; font-size: 9pt; }
   #report table.r-pt { width: auto; margin-top: 3px; font-size: 8.5pt; line-height: 1.22; }
   #report table.r-pt th, #report table.r-pt td { padding: 1px 4px; }
@@ -1997,15 +2016,11 @@
       const byJ = new Map();
       x.shots.forEach(s => { if (!s.jersey) return; const t = byJ.get(s.jersey) || { j: s.jersey, m: 0, a: 0 }; t.a++; if (s.made) t.m++; byJ.set(s.jersey, t); });
       const leaders = [...byJ.values()].filter(t => t.m).sort((p, q) => q.m - p.m || p.a - q.a).slice(0, 2).map(t => `${esc(playerLabel(t.j))} ${t.m}/${t.a}`);
-      const f = t => `${t.m}/${t.a}${t.a >= MIN_SHOTS ? ` (${pct(t)})` : ''}`;
-      // (a screen version is listed whenever its shot type is, even at 0/0)
-      const kinds = list => list.map(k => ({ k, ...tally(x.shots.filter(k.test)) }))
-        .filter((t, i, all) => t.a || (t.k.sub && all[i - 1].a)).map(t => `<span class="nw">${esc(t.k.name)} ${f(t)}</span>`);
-      const shotT = kinds(SHOT_KINDS), plays = kinds(PLAY_KINDS);
+      const shotT = kindText(x.shots, SHOT_KINDS), plays = kindText(x.shots, PLAY_KINDS);
       const bz = bestZone(G), fz = favZone(x.shots);
       const lines = [['Leaders', leaders.length ? leaders.join(' · ') : '<span class="muted">—</span>']];
-      if (shotT.length) lines.push(['Shot type', shotT.join(' · ')]);
-      if (plays.length) lines.push(['Play type', plays.join(' · ')]);
+      if (shotT) lines.push(['Shot type', shotT]);
+      if (plays) lines.push(['Play type', plays]);
       lines.push(['Zones', [`most from the ${lower(fz.z.name)} (${share(fz.a, x.a)})`, bz && bz.m ? `best: ${lower(bz.z.name)} ${bz.m}/${bz.a}` : ''].filter(Boolean).join(' · ')]);
       // The read: on a clearly above/below-average night, the shot type that moved it most (vs that type's usual %).
       // Left out when there's no clear reason: the "vs their average" line already says how the night went.
@@ -2025,7 +2040,7 @@
   }
 
   // One player's section: role labels, a small numbers table, then where / side / game by game.
-  function playerSection(r, court, games) {
+  function playerSection(r, court, games, compact) {
     const nG = games.length, P = profileOf(r.shots, nG), min = SCOUT.minPlayer;
     const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop');
     const habit = t => t.a >= 3 && t.a / P.a * 100 >= SCOUT.habit;
@@ -2048,14 +2063,21 @@
     if (nG >= 2) T.push('<b>Game by game:</b> ' + games.map(g => { const t = tally(r.shots.filter(s => s.g === g.id)); return t.a ? `${t.m}/${t.a}` : '–'; }).join(' · ') + '.');
 
     const pos = playerPos(r.j, r.shots), name = playerName(r.j);
+    // Small card (two to a row, for extra players): shot types as lines instead of the table, and just the best zone
+    const plays = kindText(r.shots, PLAY_KINDS);
+    const body = compact
+      ? `<ul class="r-ptend"><li><b>Shot type:</b> ${kindText(r.shots, SHOT_KINDS) || '—'}</li>${plays ? `<li><b>Play type:</b> ${plays}</li>` : ''}` +
+        `<li><b>Best zone:</b> ${bz ? `${lower(bz.z.name)} ${fmt(bz)}` : '<span class="muted">—</span>'}</li></ul>`
+      : playerTable(P) + `<ul class="r-ptend">${T.map(t => `<li>${t}</li>`).join('')}</ul>`;
     return `<div class="r-player"><div class="mini">${court}</div><div class="info">` +
       `<div class="ph"><div><span class="pn">#${esc(r.j)}${name ? ' ' + esc(name) : ''}</span>${pos ? ` <span class="pp">${esc(pos)}</span>` : ''}</div>` +
       `<div class="ps">${r.m}/${r.a} · ${pctCell(r)} · ${P.perGame.toFixed(1)} 3PA/g</div></div>` +
-      `<div class="pr">${roles.map(esc).join(' · ')}</div>` +
-      playerTable(P) +
-      `<ul class="r-ptend">${T.map(t => `<li>${t}</li>`).join('')}</ul>` +
-      '</div></div>';
+      `<div class="pr">${roles.map(esc).join(' · ')}</div>` + body + '</div></div>';
   }
+  // "Catch & shoot 5/11 (45.5%) · Off-ball screen 2/3 · Pull-up …": a screen version is listed whenever its shot type is, even at 0/0
+  const kindText = (shots, list) => list.map(k => ({ k, ...tally(shots.filter(k.test)) }))
+    .filter((t, i, all) => t.a || (t.k.sub && all[i - 1].a))
+    .map(t => `<span class="nw">${esc(t.k.name)} ${t.m}/${t.a}${t.a >= MIN_SHOTS ? ` (${pct(t)})` : ''}</span>`).join(' · ');
   // A player's numbers by shot type, then play type (only the ones they used): 3P%, makes, and share of their threes.
   function playerTable(P) {
     // A screen column (off-ball / on-ball) always sits next to its shot type, even at zero, so both pairs are always there
@@ -2078,9 +2100,10 @@
   function playerCourt(j, i, widthIn) {
     const saved = { fJersey: prefs.fJersey, fPos: prefs.fPos, fDef: prefs.fDef, filter: prefs.filter };
     Object.assign(prefs, { fJersey: j, fPos: '', fDef: '', filter: [] });
-    const inner = courtSVG({ widthIn, big: 9, small: 7.5 });
+    const big = widthIn >= 2.8 ? 11 : 9, small = widthIn >= 2.8 ? 8.5 : 7.5;
+    const inner = courtSVG({ widthIn, big, small });
     Object.assign(prefs, saved);
-    return `<svg viewBox="${printViewBox(widthIn, 9)}" font-family="${REPORT_FONT}">` +
+    return `<svg viewBox="${printViewBox(widthIn, big)}" font-family="${REPORT_FONT}">` +
       inner.replace(/\sid="([^"]+)"/g, ` id="rp${i}-$1"`).replace(/url\(#/g, `url(#rp${i}-`) + '</svg>';
   }
   const REPORT_FONT = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
@@ -2094,8 +2117,6 @@
     const P = profileOf(pool, nG);
     const SD = shootersData();
     const min = SCOUT.minTeam;
-    const list = prefs.showAllShooters ? SD.rows : SD.rows.slice(0, TOP_N);
-
     // Headline numbers
     const tile = (label, value, sub) =>
       `<div class="r-tile"><div class="l">${esc(label)}</div><div class="v">${esc(value)}</div><div class="s">${esc(sub)}</div></div>`;
@@ -2127,13 +2148,26 @@
 
     const heat = heatBullets(P, min);
     if (all.a && all.a < 30) heat.push(`<span class="muted">Small sample (${all.a} threes), so treat zone numbers as rough.</span>`);
-    // Up to 5 players fit on a page; with more (Show all), spread them evenly (6 → 3 + 3) so no page holds a single leftover player.
-    const perPage = Math.ceil(list.length / Math.ceil(list.length / 5 || 1)) || 1;
-    const sections = list.map((r, i) => playerSection(r, playerCourt(r.j, i, perPage <= 3 ? 2.1 : 1.7), games));
-    let players = '';
-    for (let k = 0; k < sections.length; k += perPage)
-      players += `<div class="r-pgroup${k ? ' r-pbreak' : ''}${perPage <= 3 ? ' roomy' : ''}">${sections.slice(k, k + perPage).join('')}</div>`;
-    const rest = SD.rows.filter(r => !list.includes(r));
+    // Player pages, so the report stays at 5 pages (6 with Show all) however many players there are:
+    // the top 5 by makes get full sections on one page. With Show all, the rest get one more page: full sections for
+    // up to 5, two columns of smaller cards for 6-8. Players with under 3 threes (and any past 8) are one line.
+    const featured = SD.rows.slice(0, TOP_N);
+    const others = SD.rows.slice(TOP_N);
+    const cards = prefs.showAllShooters ? others.filter(r => r.a >= MIN_SHOTS).slice(0, 8) : [];
+    const fewOnes = others.filter(r => !cards.includes(r));
+    let ci = 0;   // each court gets its own ids
+    const playerGroup = (grp, compact) => {
+      const roomy = !compact && grp.length <= 3, w = compact ? 1.45 : !roomy ? 1.7 : grp.length === 3 ? 2.4 : 3.0;
+      return `<div class="r-pgroup r-fill${roomy ? ' roomy' : ''}${compact ? ' grid' : ''}">` +
+        grp.map(r => playerSection(r, playerCourt(r.j, ci++, w), games, compact)).join('') + '</div>';
+    };
+    const playerPages = [];
+    if (featured.length) playerPages.push(playerGroup(featured, false));
+    if (cards.length && cards.length <= 5) playerPages.push(playerGroup(cards, false));
+    else if (cards.length) playerPages.push(playerGroup(cards, true));
+    const fewLine = fewOnes.length
+      ? `<p class="r-rest"><b>${fewOnes.every(r => r.a < MIN_SHOTS) && prefs.showAllShooters ? `Under ${MIN_SHOTS} threes` : 'Rest of the roster'}:</b> ${fewOnes.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.</p>`
+      : '';
     render();   // the player courts changed the on-screen view while they were drawn
 
     // Shooters table: page 1 has the top players, the last page has everyone
@@ -2166,8 +2200,9 @@
     const playerTR = r => shooterTR(who(r), playerPos(r.j, r.shots), r.shots, '');
     const shooterHead = '<thead><tr><th class="tl">Player</th><th>3PM/3PA</th><th>3P%</th><th>3PA/g</th>' +
       '<th class="tl">Zones</th><th class="tl">Shot type / play type</th></tr></thead>';
-    const topTable = list.length
-      ? `<section class="r-top"><h3>Top shooters · ${esc(rangeLabel())}</h3><table class="r-shooters">${shooterHead}<tbody>${list.map(playerTR).join('')}</tbody></table></section>`
+    // Always the top 5 here (everyone is in the Every shooter table on the last page), so page 1 stays one page
+    const topTable = featured.length
+      ? `<section class="r-top r-fill"><h3>Top shooters · ${esc(rangeLabel())}</h3><table class="r-shooters">${shooterHead}<tbody>${featured.map(playerTR).join('')}</tbody></table></section>`
       : '';
     // Every shooter (last page): one line per player, makes/attempts for each shot type the team used
     const usedKinds = [...SHOT_KINDS, ...PLAY_KINDS].filter(k => pool.some(k.test));
@@ -2219,36 +2254,35 @@
         ? tile('Best game', pct(hiG), `${hiG.g.label} · ${hiG.m} of ${hiG.a}`) + tile('Worst game', pct(loG), `${loG.g.label} · ${loG.m} of ${loG.a}`)
         : '');
 
+    const tb = teamBullets(P, SD, min), hb = heat.length ? heat : ['No threes logged in these games yet.'];
     reportEl.innerHTML =
       // Page 1: the numbers at a glance
-      `<div class="r-head"><div><div class="r-title">${esc(state.team.trim() || 'Untitled team')}</div>` +
+      `<div class="r-sheet"><div class="r-head"><div><div class="r-title">${esc(state.team.trim() || 'Untitled team')}</div>` +
         `<div class="r-sub">3-point scouting report · ${view}</div></div><div class="r-date">${date}</div></div>` +
       `<div class="r-games">${nG === 1 ? 'Game' : `${nG} games`}: ${games.map(g => esc(g.label)).join(' · ')}</div>` +
       `<div class="r-tiles">${tiles}</div>` +
-      `<div class="r-row"><div class="r-court"><svg viewBox="${printViewBox(COURT_IN, 12)}" font-family="${REPORT_FONT}">${court}</svg>` +
+      `<div class="r-row${featured.length ? '' : ' r-rowfill'}"><div class="r-court"><svg viewBox="${printViewBox(COURT_IN, 12)}" font-family="${REPORT_FONT}">${court}</svg>` +
         `<div class="r-legend">${legend}</div>${caption}</div>` +
         `<div class="r-notes"><h3>How they get their threes</h3>${wayTable}</div></div>` +
-      topTable +
+      topTable + '</div>' +
       // Page 2: team averages + tendencies
-      `<div class="r-page"><h2 class="r-sec">Team tendencies <span>${view}</span></h2>` +
+      `<div class="r-page r-sheet"><h2 class="r-sec">Team tendencies <span>${view}</span></h2>` +
         `<section><h3>Averages</h3><div class="r-tiles">${avgTiles}</div></section>` +
-        `<section class="r-defsec"><h3>Shot types</h3>${defRows(teamBullets(P, SD, min))}</section>` +
-        `<section class="r-defsec"><h3>Heat map</h3>${defRows(heat.length ? heat : ['No threes logged in these games yet.'])}</section></div>` +
+        `<section class="r-defsec r-fill" style="flex-grow:${tb.length}"><h3>Shot types</h3>${defRows(tb)}</section>` +
+        `<section class="r-defsec r-fill" style="flex-grow:${hb.length}"><h3>Heat map</h3>${defRows(hb)}</section></div>` +
       // Page 3: game by game (skipped with fewer than 2 games of threes: it would only repeat page 1)
       (played.length >= 2
-        ? `<div class="r-page"><h2 class="r-sec">Game by game <span>${view}</span></h2>` +
-          `${gameChart(rows, p100(all))}<h3 class="r-glh">Each game</h3><div class="r-glist">${gameList(rows, P)}</div></div>`
+        ? `<div class="r-page r-sheet"><h2 class="r-sec">Game by game <span>${view}</span></h2>` +
+          `${gameChart(rows, p100(all))}<h3 class="r-glh">Each game</h3><div class="r-glist r-fill">${gameList(rows, P)}</div></div>`
         : '') +
       // Player pages
       // (no player page without jersey numbers: the full numbers page says so)
-      (players
-        ? `<div class="r-page"><h2 class="r-sec">Player tendencies <span>${esc(rangeLabel())}</span></h2>${players}` +
-          (rest.length ? `<p class="r-rest"><b>Rest of the roster:</b> ${rest.map(r => `${esc(playerLabel(r.j))} ${fmt(r)}`).join(' · ')}.</p>` : '') + '</div>'
-        : '') +
+      playerPages.map((g, i) => `<div class="r-page r-sheet"><h2 class="r-sec">${i ? 'More players' : 'Player tendencies'} <span>${esc(rangeLabel())}</span></h2>` +
+        g + (i === playerPages.length - 1 ? fewLine : '') + '</div>').join('') +
       // Last page: the full tables
-      `<div class="r-page r-full"><h2 class="r-sec">Full numbers</h2>` +
-      `<section><h3>Every shooter · ${esc(rangeLabel())} <span class="h3n">· makes/attempts by shot type and play type</span></h3><table class="r-every">${fullHead}<tbody>${allRows}</tbody></table></section>` +
-      `<section><h3>Shooting splits · ${view}</h3><table class="r-splits"><thead>${splitHead}</thead><tbody>${splitRows}</tbody></table></section>` +
+      `<div class="r-page r-full r-sheet"><h2 class="r-sec">Full numbers</h2>` +
+      `<section class="r-fill" style="flex-grow:${SD.rows.length + 2}"><h3>Every shooter · ${esc(rangeLabel())} <span class="h3n">· makes/attempts by shot type and play type</span></h3><table class="r-every">${fullHead}<tbody>${allRows}</tbody></table></section>` +
+      `<section class="r-fill" style="flex-grow:${data.length}"><h3>Shooting splits · ${view}</h3><table class="r-splits"><thead>${splitHead}</thead><tbody>${splitRows}</tbody></table></section>` +
       `<div class="r-foot">College 3-point line. Zones are colored, and a best zone counted, once there are ${MIN_SHOTS}+ shots. ` +
         `Hot = ${BANDS[3]}%+, good = ${BANDS[2]}%+, poor = under ${BANDS[1]}%. A % becomes a bullet only with ${SCOUT.minTeam}+ team ` +
         `or ${SCOUT.minPlayer}+ player threes of that kind. ${BOLD_NOTE} Pts/shot = 3 × 3P%.</div></div>`;
