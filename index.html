@@ -39,7 +39,7 @@
     margin: 0 auto;
     padding: 18px 24px 32px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 660px;   /* wide enough for every splits column */
+    grid-template-columns: minmax(0, 1fr) 720px;   /* wide enough for every splits column */
     gap: 18px;
     align-items: start;
   }
@@ -220,7 +220,7 @@
   }
   #tip .t { color: var(--ink-2); }
 
-  @media (max-width: 1140px) {   /* stack before the court column gets narrower than ~415px */
+  @media (max-width: 1200px) {   /* stack before the court column gets narrower than ~415px */
     .app { grid-template-columns: minmax(0, 1fr); }
     #court { max-height: none; }
   }
@@ -275,7 +275,7 @@
   #report .r-tile .v { font-size: 16pt; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
   #report .r-tile .s { font-size: 8.5pt; color: #666666; }
   #report .r-row { display: flex; gap: 18px; align-items: flex-start; break-inside: avoid; }
-  #report .r-court { flex: 0 0 44%; }
+  #report .r-court { flex: 0 0 43%; }
   #report .r-court svg { display: block; width: 100%; height: auto; }
   #report .r-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 9pt; color: #666666; margin-top: 6px; }
   #report .r-cap { font-size: 8.5pt; color: #666666; margin-top: 3px; }
@@ -335,7 +335,7 @@
   #report .r-player li { margin-bottom: 1px; }
   #report .r-rest { margin-top: 8px; font-size: 9pt; }
   #report .r-ways td:first-child { white-space: nowrap; }
-  #report .r-ways td, #report .r-ways th { padding-top: 2px; padding-bottom: 2px; }
+  #report .r-ways td, #report .r-ways th { padding-top: 1px; padding-bottom: 1px; }
   #report .r-barcell { white-space: nowrap; }
   #report .r-bar { display: inline-block; width: 40px; height: 7px; margin-right: 6px; border-radius: 3.5px; background: #ececec; vertical-align: 0; overflow: hidden; }
   #report .r-bar i { display: block; height: 100%; background: #7a7a7a; border-radius: 3.5px; }
@@ -387,6 +387,7 @@
   #report .r-row.r-rowfill .r-notes { display: flex; flex-direction: column; }
   #report .r-row.r-rowfill .r-notes > table { flex: 1 1 auto; }
   #report table.r-every td { padding-top: 2px; padding-bottom: 2px; white-space: nowrap; }
+  #report table.r-every th, #report table.r-every td { padding-left: 3px; padding-right: 3px; }   /* every play type column fits the page width */
   #report h3 .h3n { font-weight: 400; letter-spacing: 0; text-transform: none; }
   #report .r-full section { margin-bottom: 10px; }
   #report .r-full td { padding-top: 2px; padding-bottom: 2px; }
@@ -461,7 +462,7 @@
       Screen threes sort themselves: <b>Pull-up</b> + <b>Off screen</b> = <b>On-ball screen</b>, <b>Catch &amp; shoot</b> + <b>Off screen</b> = <b>Off-ball screen</b>.
       For a dribble handoff, check <b>Handoff</b> plus <b>Catch &amp; shoot</b> or <b>Pull-up</b>.
       When the screener pops out for the three, check <b>Pick &amp; pop</b> (not Off screen).
-      When a teammate drives and kicks it out to the shooter, check <b>Drive &amp; kick</b>; when it's kicked out of a post-up, check <b>Post-up &amp; kick</b>.
+      When a teammate drives and kicks it out to the shooter, check <b>Drive &amp; kick</b>; when it's kicked out of a post-up, check <b>Post-up &amp; kick</b>; when it comes off an offensive rebound, check <b>Offensive rebound</b>.
       Click a player in <b>Top 3PT shooters</b> to see just their chart.
     </div>
     <div class="hint edit-only" id="key-hint"></div>
@@ -602,6 +603,7 @@
     { id: 'pop',    name: 'Pick & pop',    short: 'Pop',     key: 'k' },   // the screener pops out after a ball screen
     { id: 'kick',   name: 'Drive & kick',  short: 'Kick',    key: 'r' },   // a teammate drives and kicks it out to the shooter
     { id: 'post',   name: 'Post-up & kick', short: 'Post',   key: 'u' },   // the ball goes into the post and is kicked out to the shooter
+    { id: 'oreb',   name: 'Offensive rebound', short: 'OReb' },              // the three comes off an offensive rebound (no shortcut key)
   ];
 
   // Screen threes are sorted automatically from the boxes checked above (no extra clicks):
@@ -614,10 +616,10 @@
     { id: 'offball', name: 'Off-ball screen', needs: ['cs', 'screen'] },
   ];
   // Boxes that can't be checked together: checking one unchecks the others in its group.
-  const EXCLUSIVE = [['cs', 'drib'], ['screen', 'pop'], ['kick', 'post']];
+  const EXCLUSIVE = [['cs', 'drib'], ['screen', 'pop'], ['kick', 'post', 'oreb']];
   // Checking the first box also checks the second, unless C&S or Pull-up is already checked
-  // (pops and kick-outs are almost always catch & shoot).
-  const ALSO_CHECK = { pop: 'cs', kick: 'cs', post: 'cs' };
+  // (pops, kick-outs and passes out of an offensive rebound are almost always catch & shoot).
+  const ALSO_CHECK = { pop: 'cs', kick: 'cs', post: 'cs', oreb: 'cs' };
 
   // Where "Copy link" links open. The tracker has to be uploaded there first (see the Send to a coach card).
   const LINK_BASE = 'https://andywang-27.github.io/3ptscouting/';
@@ -987,7 +989,7 @@
   const lgJChips = $('#lg-jchips'), lgTypes = $('#lg-types'), lgDef = $('#lg-def'), lgPos = $('#lg-pos');
   TYPES.forEach(t => {
     const lab = document.createElement('label');
-    lab.innerHTML = `<input type="checkbox" data-type="${t.id}"> ${esc(t.name)} <kbd>${t.key.toUpperCase()}</kbd>`;
+    lab.innerHTML = `<input type="checkbox" data-type="${t.id}"> ${esc(t.name)}${t.key ? ` <kbd>${t.key.toUpperCase()}</kbd>` : ''}`;
     lab.querySelector('input').addEventListener('change', e => setType(t.id, e.target.checked));
     lgTypes.appendChild(lab);
   });
@@ -1092,7 +1094,7 @@
   });
 
   $('#key-hint').innerHTML = 'In the popup: type the <b>jersey #</b> (the box is ready), then ' +
-    TYPES.map(t => `<kbd>${t.key.toUpperCase()}</kbd> ${esc(t.name.toLowerCase())}`).join(', ') + ' &middot; ' +
+    TYPES.filter(t => t.key).map(t => `<kbd>${t.key.toUpperCase()}</kbd> ${esc(t.name.toLowerCase())}`).join(', ') + ' &middot; ' +
     DEFENSE.map(d => `<kbd>${d.key.toUpperCase()}</kbd> ${esc(d.name.toLowerCase())}`).join(', ') + ' &middot; ' +
     '<kbd>M</kbd> made or <kbd>X</kbd> missed &middot; <kbd>&#8984;Z</kbd> undo';
 
@@ -1556,7 +1558,7 @@
   }
 
   // CSV column for each shot type (a new type with no entry here uses its id as the column name).
-  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition', dho: 'handoff', pop: 'pick_and_pop', kick: 'drive_and_kick', post: 'post_up_and_kick' };
+  const TYPE_COL = { cs: 'catch_and_shoot', drib: 'pull_up', screen: 'off_screen', trans: 'transition', dho: 'handoff', pop: 'pick_and_pop', kick: 'drive_and_kick', post: 'post_up_and_kick', oreb: 'offensive_rebound' };
   const TYPE_COL_OLD = { drib: ['off_dribble'] };   // older files used these names
   const typeCol = id => TYPE_COL[id] || id;
   // on_ball_screen / off_ball_screen are worked out from the type boxes, so Open file doesn't need them.
@@ -1965,6 +1967,14 @@
       const who = topTakers(P.shots.filter(s => s.types.includes('post')));
       out.push(`<b>Post-up & kick:</b> ${share(post.a, P.a)} of threes, ${fmt(post)}${who ? `. Who gets the kick-outs: ${who}` : ''}.`);
     }
+    const oreb = way(P, 'oreb');
+    if (oreb.a) {
+      const who = topTakers(P.shots.filter(s => s.types.includes('oreb')));
+      // A big share of threes off offensive rebounds is a team habit worth its own line: they crash the glass and kick out.
+      if (oreb.a >= min && oreb.a / P.a >= 0.1)
+        out.push(`<b>Crashes the glass for threes:</b> ${share(oreb.a, P.a)} of their threes come off offensive rebounds, ${fmt(oreb)}. Box out and find the shooters after a miss${who ? `. Who shoots them: ${who}` : ''}.`);
+      else out.push(`<b>Offensive rebound:</b> ${share(oreb.a, P.a)} of threes, ${fmt(oreb)}${who ? `. Who shoots them: ${who}` : ''}.`);
+    }
     const best = WAYS.map(w => ({ w, ...way(P, w.id) })).filter(x => x.a >= min).sort((p, q) => p100(q) - p100(p))[0];
     if (best) out.push(`<b>Most dangerous look:</b> ${lower(best.w.name)} threes, ${pps(best)} points per shot (${fmt(best)}).`);
     const vol = SD.rows.slice().sort((p, q) => q.a - p.a).slice(0, 2);
@@ -2058,7 +2068,7 @@
   // One player's section: role labels, a small numbers table, then where / side / game by game.
   function playerSection(r, court, games, compact) {
     const nG = games.length, P = profileOf(r.shots, nG), min = SCOUT.minPlayer;
-    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop'), kick = way(P, 'kick'), post = way(P, 'post');
+    const cs = way(P, 'cs'), dr = way(P, 'drib'), on = way(P, 'onball'), off = way(P, 'offball'), tr = way(P, 'trans'), ho = way(P, 'dho'), pop = way(P, 'pop'), kick = way(P, 'kick'), post = way(P, 'post'), oreb = way(P, 'oreb');
     const habit = t => t.a >= 3 && t.a / P.a * 100 >= SCOUT.habit;
     const roles = [];
     if (cs.a + dr.a >= min && cs.a / (cs.a + dr.a) >= 0.7) roles.push('Spot-up shooter');
@@ -2069,6 +2079,7 @@
     if (habit(pop)) roles.push('Pick-and-pop shooter');
     if (habit(kick)) roles.push('Kick-out shooter');
     if (habit(post)) roles.push('Post kick-out shooter');
+    if (habit(oreb)) roles.push('Second-chance shooter');
     if (habit(tr)) roles.push('Transition shooter');
     if (P.corner.a >= 3 && P.corner.a / P.a >= 0.5) roles.push('Corner specialist');
     roles.push(P.perGame >= 5 ? 'High volume' : P.perGame >= 2.5 ? 'Regular volume' : 'Low volume');
@@ -2129,7 +2140,7 @@
 
   function buildReport() {
     // The court copy gets its own ids so its hatch pattern doesn't point at the hidden on-screen court.
-    const COURT_IN = 7.6 * 0.44;   // page 1 court width: 44% of the 7.6in Letter text width
+    const COURT_IN = 7.6 * 0.43;   // page 1 court width: 43% of the 7.6in Letter text width
     const court = courtSVG({ widthIn: COURT_IN, big: 12, small: 9 }).replace(/\sid="([^"]+)"/g, ' id="rp-$1"').replace(/url\(#/g, 'url(#rp-');
     const games = rangeGames(), nG = games.length;
     const pool = visibleShots(), all = tally(pool);
@@ -2190,12 +2201,13 @@
     render();   // the player courts changed the on-screen view while they were drawn
 
     // Shooters table: page 1 has the top players, the last page has everyone
-    // A player's mix, full names: one line per shot type, then the play types (most used first) on one line
+    // A player's mix, full names: one line per shot type, then their top 3 play types (most used first) on one line,
+    // so the line never wraps and page 1 keeps its room (every play type is on the player's page and in Full numbers)
     const mixLines = shots => {
       const line = (list, sort) => {
         const xs = list.map(k => ({ k, n: shots.filter(k.test).length })).filter(x => x.n);
         if (sort) xs.sort((p, q) => q.n - p.n);
-        return xs.map(x => `<span class="nw">${esc(x.k.name)} ${share(x.n, shots.length)}</span>`).join(' · ');
+        return xs.slice(0, sort ? 3 : xs.length).map(x => `<span class="nw">${esc(x.k.name)} ${share(x.n, shots.length)}</span>`).join(' · ');
       };
       // Shot types with their screen share in brackets: "Catch & shoot 60% (off-ball screen 5%)"
       const a = SHOT_KINDS.map((k, i) => {
@@ -2330,7 +2342,7 @@
   // ---------- Copy link: the games travel inside the link, after the "#" ----------
   // Browsers never send the part after "#" to the website, so the data only exists in the link itself.
   // Link format v1 (keep TYPES / DEFENSE / POSITIONS / ZONES in this order, or older links will read wrong;
-  // new types are appended, e.g. Handoff is bit 16, Pick & pop bit 32, Drive & kick bit 64 and Post-up & kick bit 128, so links made before them still read the same):
+  // new types are appended, e.g. Handoff is bit 16, Pick & pop bit 32, Drive & kick bit 64, Post-up & kick bit 128 and Offensive rebound bit 256, so links made before them still read the same):
   //   { v: 1, team, made, games: [label, ...], roster: { jersey: [name, pos] },
   //     shots: [[game#, jersey, zone#, made, typeBits, defense#, position#, x, y], ...] }
   // (These are function declarations so the start-up code above can use them.)
